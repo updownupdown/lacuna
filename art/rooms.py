@@ -400,7 +400,7 @@ def reading():
             x = -.66
             while x < .62:
                 tw = rnd.uniform(.035, .09); th = rnd.uniform(.26, .42)
-                if rnd.random() < .8: o = box((tw, .24, th), (x + tw / 2, -.03, z), stone(rnd.choice([(.5, .44, .35), (.42, .38, .32), (.55, .42, .28)]), None) if rnd.random() < .7 else cloth(rnd.choice([(.2, .07, .05), (.06, .11, .13), (.22, .16, .07)])), (0, rnd.uniform(-.04, .04), 0), .006); o.matrix_basis = M @ o.matrix_basis
+                if rnd.random() < .8: o = box((tw, .24, th), (x + tw / 2, -.03, z), sailcloth(rnd.choice([(.44, .36, .25), (.33, .28, .22), (.42, .27, .15), (.24, .20, .15)])) if rnd.random() < .7 else cloth(rnd.choice([(.2, .07, .05), (.06, .11, .13), (.22, .16, .07)])), (0, rnd.uniform(-.04, .04), 0), .006); o.matrix_basis = M @ o.matrix_basis
                 x += tw + .012
     table(1.3, .75, .78, (1.15, .85, 0), -.5); book((1.1, .85, .78), -.45); oil_lamp((1.6, .75, .78), 20)
     lathe([(.0, .40), (.2, .42), (.22, .46), (0, .47)], (.7, .15, 0), wood(), 24)
