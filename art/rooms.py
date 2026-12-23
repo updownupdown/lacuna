@@ -303,7 +303,7 @@ def drum(n, loc, rot=0, state=0, r=.17, pitch=.17, crank=True, sign=False):
         x = (i - (n - 1) / 2) * pitch
         for tr in (1, -1):
             a = math.radians(180 - tr * 24); c = Vector((x, r * math.cos(a), .42 + r * math.sin(a))); d = Vector((0, math.cos(a), math.sin(a)))
-            hole = lathe([(0, .001), (.017, .001), (.021, .004), (.021, -.004)], (0, 0, 0), flat((.012, .01, .008), .8), 20); hole.matrix_basis = Matrix.Translation(c) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+            hole = lathe([(0, .007), (.017, .007), (.021, .009), (.021, -.01)], (0, 0, 0), flat((.012, .01, .008), .8), 20); hole['keep'] = 1; hole.matrix_basis = Matrix.Translation(c) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
             if (state[i] if isinstance(state, (list, tuple)) else state) == tr: p = lathe([(0, 0), (.015, 0), (.015, .05), (.027, .056), (.027, .07), (0, .078)], (0, 0, 0), bronze(0, .12, (.85, .56, .2)), 22); p.matrix_basis = hole.matrix_basis.copy()
     for tr, big in ((1, .072), (-1, .115)): z = .42 + tr * .19 + (.05 if tr > 0 else -.13); bell((-W / 2 - .28, -.05, .48 if tr > 0 else .1), big)
     for sx in (-1, 1): prism([(-.05, 0), (.05, 0), (.05, .1), (-.05, .1)], .04, (sx * (W / 2 + .07), -.2, .7), b, bev=.004)

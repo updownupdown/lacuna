@@ -118,7 +118,7 @@ def d_glyphs():
 def d_drum(n):
     world(strength=.10, sun=False); box((7, .4, 4), (0, .9, -1.2), stone((.46, .40, .32), (1.2, .5))); box((4, 1.6, .12), (0, 0, -.12), stone(LIME, None), bev=.03)
     window_light((-1.6, -1.8, 1.9), (0, 0, .4), .9, .9, 80); area((1.4, -1.7, .6), (0, 0, .4), .7, 20, (1, .66, .36)); lamp((-1.25 if n == 8 else -.95, .3, .5), 9, (1, .6, .28), .05)
-    pitch = .17; frame((0, -2.6, .80), (0, 0, .40), 44 if n == 8 else 52)
+    pitch = .17; frame((0, -2.6, .84 if n == 8 else .80), (0, 0, .46 if n == 8 else .40), 40 if n == 8 else 52)
     for i in range(n):
         x = (i - (n - 1) / 2) * pitch; rect(f's{i}', [(x - .083, -.17, .26), (x + .083, -.17, .62)])
     W = n * pitch + .16; rect('crank', [(W / 2 + .1, 0, .1), (W / 2 + .5, 0, .62)]); allr = [RECT['s0'][0], RECT['s0'][1], RECT[f's{n - 1}'][2], RECT['s0'][3]]

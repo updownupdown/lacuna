@@ -138,7 +138,7 @@ async function begin(isNew) {
 async function boot() {
   const note = $('#t-note'); note.textContent = 'Loading…';
   try {
-    S = { ...G.fresh(), ...(load(SAVE) || {}) }; if (!G.NODES[S.node]) S.node = 'landing'; S.tanks[1] = G.seaTank(S.tide, S.tanks[1]);
+    S = { ...G.fresh(), ...(load(SAVE) || {}) }; if (!G.NODES[S.node]) S.node = 'landing'; S.tanks[1] = G.seaTank(S.tide, S.tanks[1] ? 8 : 0);
     V = new Viewer($('#view'), u => u + "?v=5"); V.onframe = frame; V.still = matchMedia('(prefers-reduced-motion:reduce)').matches; V.ontap = tap; V.onrestore = () => { V.a = V.b = null; V.show(spec()); };
     [meta] = await Promise.all([fetch('src/panos.json').then(r => r.json()), loadDrawings(), loadRects()]);
     V.url = u => u + '?v=' + (meta.v[u.split('/').pop()] || 0); 
