@@ -20,6 +20,7 @@ vec3 noised(vec2 x){ vec2 i=floor(x),f=fract(x),u=f*f*f*(f*(f*6.-15.)+10.),du=30
 vec2 waves(vec2 p, float dist){ vec2 g=vec2(0.); float a=1.,s=.32; mat2 m=mat2(.8,.6,-.6,.8); vec2 w=p;
   for(int i=0;i<5;i++){ float fade=clamp(1.6-dist*s*.045,0.,1.); vec3 n=noised(w*s+time*vec2(.32,.21)*(1.+float(i)*.35)); g+=a*n.yz*fade*s; w=m*w; s*=1.95; a*=.56; } return g; }
 vec3 pick(sampler2D t, vec3 d){ return lin(textureLod(t,uvOf(d),0.).rgb); }
+float inv(sampler2D t, vec3 d){ vec2 s=vec2(textureSize(t,0)); return texelFetch(t,ivec2(min(uvOf(d)*s,s-1.)),0).g; }
 vec3 crisp(sampler2D t, vec2 uv){ vec3 c=texture(t,uv).rgb; vec3 b=(texture(t,uv+vec2(px.x,0)).rgb+texture(t,uv-vec2(px.x,0)).rgb+texture(t,uv+vec2(0,px.y)).rgb+texture(t,uv-vec2(0,px.y)).rgb)*.25; return clamp(c+(c-b)*sharp,0.,1.); }
 vec3 scene(sampler2D pano, sampler2D aux, vec3 E, vec4 W, vec3 sun, vec3 d){
   vec2 uv=uvOf(d); vec3 dry=lin(crisp(pano,uv));
@@ -37,8 +38,8 @@ vec3 scene(sampler2D pano, sampler2D aux, vec3 E, vec4 W, vec3 sun, vec3 d){
   vec3 T=exp(-depth*vec3(.62,.27,.24)); vec3 body=below*T*vec3(.80,.92,.92)+deep*(1.-T);
   vec3 r=reflect(d,n); r.z=abs(r.z)+.002; r=normalize(r);
   float s=.35, last=0.; bool hit=false; vec3 H;
-  for(int i=0;i<15;i++){ H=P+r*s-E; float dd=length(H); float k=textureLod(aux,uvOf(H/dd),0.).g; if(dd*k>1.02&&k>.004){ hit=true; break; } last=s; s*=1.5; }
-  if(hit){ float a=last,b=s; for(int i=0;i<5;i++){ float m=.5*(a+b); H=P+r*m-E; float dd=length(H); if(dd*textureLod(aux,uvOf(H/dd),0.).g>1.02) b=m; else a=m; } H=P+r*b-E; }
+  for(int i=0;i<15;i++){ H=P+r*s-E; float dd=length(H); float k=inv(aux,H/dd); if(dd*k>1.02&&k>.004){ hit=true; break; } last=s; s*=1.5; }
+  if(hit){ float a=last,b=s; for(int i=0;i<5;i++){ float m=.5*(a+b); H=P+r*m-E; float dd=length(H); if(dd*inv(aux,H/dd)>1.02) b=m; else a=m; } H=P+r*b-E; }
   vec3 refl=pick(pano, hit?normalize(H):r);
   float F=.02+.98*pow(1.-clamp(dot(-d,n),0.,1.),5.);
   vec3 c=mix(body,refl,clamp(F*1.05,0.,1.));
