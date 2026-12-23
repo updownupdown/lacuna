@@ -1,0 +1,65 @@
+# SPOILERS: full solutions. James, do not read this if you want to play.
+
+## The idea underneath
+The word that was cut from Thole is the word for **slack**: the still moment between ebb and flood, which is
+also the islanders' **zero**, their **silent beat**, the **top hour** of their clock and the **middle notch** of the
+tide engine. Every system on the island is missing the same member. The hollow is not where the word was. The
+hollow *is* the word, written everywhere by the men sent to remove it.
+
+## World bible
+**Thole** is a small limestone island with a drowned lagoon (the Basin). The sea leaves twice a day.
+The Tholen believed that whatever is kept once is lost, so everything that matters is *held three times*:
+in **stone** (writing), in **bronze** (bells) and in **water** (gates). A thing lost from all three is let go.
+
+They sorted the world by the waterline. A thing above the line is *given*. A thing below is *taken*. A thing
+across the line is *held between*. Their writing, their arithmetic, their clock and their bells all come from this.
+
+People:
+- **Marrec**, the last Warden, keeper of the tide engine. Wrote the letter that brings the player.
+- **Ilfra**, Marrec's daughter, schoolteacher. Left through the Mouth at slack water and did not write.
+- **Brannoch**, bell-founder. Built the engine and cast both bells. Said no, quietly.
+
+What happened: the Mouth (the sea gate) can only be worked at slack, when the water is level on both sides, so slack
+was the only time anyone could leave. After Ilfra left, Marrec ordered the word cut out of stone, bronze and water:
+no word, no slack; no slack, no leaving. Chisels took it off the stones, pins were pulled from the
+barrel and the rest closed up, lead was poured into the engine's middle notch. Without the pause the ringers rang ebb
+straight into flood, the gates were thrown against moving water, and the lower town was lost. The people waited
+for the still moment, which happens whether or not it has a name, and left. Marrec stayed, forgot the word, and
+finally wrote to a restorer of inscriptions: *somebody has cut a word out of my island. I believe it was me.*
+
+## The systems
+- **Writing**: six roots, each drawn above, below or across the waterline. The across form is both halves joined.
+  | root | above | below | across |
+  |---|---|---|---|
+  | water | flood | ebb | **slack (never shown)** |
+  | light | day | night | dusk |
+  | person | living | drowned | leaver |
+  | hand | give | take | keep |
+  | door | open | shut | ajar / threshold (never shown) |
+  | boat | afloat | aground | moored (never shown) |
+- **Number**: balanced ternary, smallest place first (1, 3, 9, 27, 81). Flood mark = add, ebb mark = subtract,
+  hollow = nothing. Comes from weighing: goods on one pan, weights on either.
+- **Bells**: high = flood, low = ebb, silent beat = hollow, in the same order as the number.
+- **Time**: 27 hours, counted before (ebb) and after (flood) the top hour, which has been hacked off.
+
+## Puzzles
+1. **Counting house chest** (8 sliders). Weigh the two untagged goods shown on the lid. Fish = 7 `+-+0`;
+   anchor = 22 `++-+`. The anchor is heavier than all three weights (13), so a tagged good must go on the other pan,
+   and it needs a fourth place (27), learned from the four-place tag on the crate (14 `---+`). Gives the crank.
+2. **Tide engine**. Fit the crank. Lever up = flood, down = ebb. The middle is plugged with lead.
+3. **Reading room door** (3 composing stones: 6 roots x 3 positions). Carvings: a boat tied at the quay, a figure on a
+   half-open door's sill, the sun on the horizon. Answer: boat-across, door-across, light-across. Two of these are
+   shown nowhere and must be built by rule.
+4. **Boat stair** (tanks 13, 8, 5; start 0, 8, 5). The ledge is at 7 `+-+`. Unique shortest answer, 7 pours:
+   C>A B>C C>A B>C A>B B>C C>A, see `tests/proofs.mjs`, which prints it. Always reversible, so never stuck.
+5. **Foundry door** (drum with 5 beats). Weight of the great bell = copper kept + tin kept.
+   Ledger: copper 44 given, 7 taken back; tin 19 given, 0 taken. 37 + 19 = 56 `-+0-+` = low, high, silence, low, high.
+6. **Warden's clock** (two hands, 27 hours). Almanac: flood starts at -4 on day 1 and moves 2 a day; ebb is 7 after
+   flood; past +13 comes -13. The table stops at day 7. Ilfra left on day 11 `-++`: flood = 16 -> **-11**, ebb = -4.
+7. **The lead**. Take Brannoch's drift from the foundry and knock the plug out of the middle notch. Set it: slack water.
+   The Mouth's threshold is at half height: drowned at flood, out of reach at ebb. A landing for a water level nobody
+   has seen is itself the shape of what is missing.
+8. **The Mouth's creed**. Line 1 `flood gives the living`, line 2 `ebb takes the drowned`, line 3 chiselled away everywhere.
+   Answer: water-across, hand-across, person-across: `slack keeps the leavers`.
+9. **The gate song** (barrel, 8 beats). `H . L . H . L .` two floods and two ebbs a day with a pause between each.
+   The barrel is a loop, so any rotation is accepted. The Warden's version is H L H L H L H L.

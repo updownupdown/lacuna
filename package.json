@@ -1,0 +1,9 @@
+{
+  "name": "lacuna",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/proofs.mjs && node tests/playthrough.mjs && node tests/assets.mjs",
+    "start": "npx http-server public -c-1"
+  }
+}

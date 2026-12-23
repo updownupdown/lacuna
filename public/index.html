@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Lacuna</title>
+<meta name="description" content="A puzzle adventure on an island whose sea leaves twice a day.">
+<meta name="theme-color" content="#0d1416">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="The island. Drag to look around, tap to move."></canvas>
+<div id="marks" aria-hidden="true"></div>
+<p id="say" role="status"></p>
+<div id="dev" hidden></div>
+<nav id="bar" hidden>
+  <button id="b-book" aria-label="Notebook"><svg viewBox="0 0 24 24"><path d="M5 3.5h11.5a2 2 0 0 1 2 2v15H7a2 2 0 0 1-2-2zM5 18.500a2 2 0 0 1 2-2h11.500M9 7.500h5.500M9 10.500h4"/></svg></button>
+  <button id="b-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button>
+</nav>
+<div id="sheet" hidden></div>
+<div id="title"><div class="t">
+  <svg viewBox="-60 -40 120 80" aria-hidden="true"><path d="M-52 0H-23M23 0H52"/><path class="h" d="M-20-2Q-21-14-9-19T10-18Q20-11 20 1T9 19Q-3 23-13 16T-20-2Z"/></svg>
+  <h1>Lacuna</h1><div id="t-acts"></div><p id="t-note"></p></div></div>
+<div id="fade"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
