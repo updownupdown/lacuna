@@ -624,6 +624,23 @@ def garden():
     for (x, y) in ((27, -47), (-32, -30)): tree((x, y, ground(x, y)), 1.2, x, 3, 3.2, 3.3, 17000, False)
     for i in range(14): x, y = rnd.uniform(-52, -34), rnd.uniform(-6, 34); z = ground(x, y); (z > 7) and plumes([(x + rnd.gauss(0, .8), y + rnd.gauss(0, .8), z) for _ in range(12)], .7, i)
 
+def lantern(l, pw):
+    """a caged flame on an iron arm out of the nearest wall, or on a crook set in the ground"""
+    x, y, z = l; lamp(l, pw, (1, .58, .26), .09); i_ = iron(); b = bronze(.6, .4)
+    lathe([(0, .02), (.032, .05), (.036, .10), (.015, .17), (0, .21)], (x, y, z - .12), flat((1, .52, .16), .5, 0, 14.0), 14).visible_shadow = False
+    lathe([(0, -.16), (.085, -.15), (.095, -.12), (.05, -.10)], l, b, 20).visible_shadow = False; lathe([(.125, .12), (.11, .15), (.05, .21), (.02, .25), (0, .25)], l, b, 20).visible_shadow = False
+    for q in range(6): a = q * math.pi / 3; tube([(x + r_ * math.cos(a), y + r_ * math.sin(a), z + h_) for r_, h_ in ((.088, -.13), (.115, -.02), (.105, .13))], .006, i_).visible_shadow = False
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene; T = Vector((x, y, z + .42)); best = None
+    for q in range(24):
+        a = q * math.pi / 12; h = sc.ray_cast(dg, T, Vector((math.cos(a), math.sin(a), 0)), distance=1.6)
+        if h[0] and (best is None or (h[1] - T).length < best[0]): best = ((h[1] - T).length, h[1])
+    tube([(x, y, z + .24), (x, y, z + .42)], .009, i_)
+    if best:
+        w = best[1]; d = (w - T).normalized(); e = w + d * .12; tube([tuple(T - d * .05 + Vector((0, 0, .05))), tuple(T), tuple(T + (w - T) * .5 + Vector((0, 0, .05))), tuple(e + Vector((0, 0, .02)))], .017, i_, res=6); tube([tuple(T + (w - T) * .55 + Vector((0, 0, .03))), tuple(w + Vector((0, 0, -.28)) + d * .08)], .013, i_); print('LANTERN wall', round(best[0], 2))
+    else:
+        h = sc.ray_cast(dg, Vector((x + .32, y, z)), Vector((0, 0, -1)), distance=8); g = h[1].z - .1 if h[0] else z - 3
+        tube([(x + .32, y, g), (x + .32, y, z + .3), (x + .25, y, z + .5), (x + .1, y, z + .55), (x, y, z + .42)], .022, i_, res=6); print('LANTERN crook', round(g, 2))
+
 def build(tide='high', detail=1.0, lever='up', mouth_open=0.0):
     terrain(detail); quay(); landing(); countinghouse(); belfry((17.5, -15.5, QZ)); sky_ring((2.5, -18.5, QZ), 1.0, .15); sluice(lever); boat_house_door(); town(); lower_stairs(); warden_house(); mouth(mouth_open); signs(); life()
     rail([(-19.6, -6.3, QZ + .2), (-3.2, -6.3, QZ + .2)]); rail([(8.6, -6.3, QZ + .2), (28, -6.3, QZ + .2)])
@@ -633,7 +650,7 @@ def build(tide='high', detail=1.0, lever='up', mouth_open=0.0):
     if os.environ.get('WET'): sea(SEA[tide], tide, wind={'high': 1.0, 'mid': 0.012, 'low': .35}[tide])
     if tide == 'mid':
         for l, pw in (((-6.05, 54.6, 2.2), 55), ((-13.2, -14.9, QZ + 2.6), 90), ((14.4, -14.2, QZ + 2.6), 70), ((24.9, -8.9, QZ + 2.8), 80), ((42.2, 17.6, 19.0), 60), ((2.0, -25.6, QZ + 3), 60)):
-            lamp(l, pw, (1, .58, .26), .09); lathe([(0, 0), (.09, .02), (.11, .14), (.07, .24), (0, .27)], (l[0], l[1], l[2] - .14), flat((1, .6, .25), .5, 0, 9.0), 16); tube([(l[0], l[1], l[2] + .13), (l[0], l[1], l[2] + .42)], .012, iron())
+            lantern(l, pw)
     rocks(40, (-30, 30, 0, 45), rock(), 3)
 
 HISTORY = [
