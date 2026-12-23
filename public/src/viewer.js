@@ -20,7 +20,11 @@ vec2 waves(vec2 p, float foot){ mat2 r=mat2(.83,.56,-.56,.83); vec2 q=r*p; float
   return (tile(p+vec2(.31,.17)*t,9.3,foot).rg-.5)*1.25+(tile(q*vec2(1.,.8)-vec2(.22,-.33)*t,3.7,foot).rg-.5)*r*1.05+(tile(r*q+vec2(-.12,.26)*t,1.45,foot).rg-.5)*.75; }
 vec3 pick(sampler2D t, vec3 d){ return lin(textureLod(t,uvOf(d),0.).rgb); }
 float inv(sampler2D t, vec3 d){ vec2 s=vec2(textureSize(t,0)); return texelFetch(t,ivec2(min(uvOf(d)*s,s-1.)),0).g; }
-vec3 crisp(sampler2D t, vec2 uv){ vec3 c=texture(t,uv).rgb; vec3 b=(texture(t,uv+vec2(px.x,0)).rgb+texture(t,uv-vec2(px.x,0)).rgb+texture(t,uv+vec2(0,px.y)).rgb+texture(t,uv-vec2(0,px.y)).rgb)*.25; return clamp(c+(c-b)*sharp,0.,1.); }
+// Catmull-Rom in five reads keeps edges clean when a picture is stretched, and a fine grain fixed to the stone stands in for what is smaller than a pixel of it.
+vec3 crisp(sampler2D t, vec2 uv){ vec2 P=uv/px, c=floor(P-.5)+.5, f=P-c; vec2 a=f*(-.85+f*(1.70-.85*f)), b=1.+f*f*(-2.15+1.15*f), e=f*(.85+f*(1.30-1.15*f)), g=f*f*(-.85+.85*f), m=b+e; vec2 A=(c-1.)*px, M=(c+e/m)*px, G=(c+2.)*px;
+  vec4 r=vec4(textureLod(t,M,0.).rgb,1.)*m.x*m.y+vec4(textureLod(t,vec2(M.x,A.y),0.).rgb,1.)*m.x*a.y+vec4(textureLod(t,vec2(A.x,M.y),0.).rgb,1.)*a.x*m.y+vec4(textureLod(t,vec2(G.x,M.y),0.).rgb,1.)*g.x*m.y+vec4(textureLod(t,vec2(M.x,G.y),0.).rgb,1.)*m.x*g.y;
+  return clamp(r.rgb/r.a,0.,1.); }
+float grain(vec2 uv){ vec2 p=uv/px; return (vnoise(p*1.35)-.5)*.6+(vnoise(p.yx*2.7+7.)-.5)*.4; }
 // Clouds: R sunlight, G skylight, A cover, wrapped round the sky. Two copies slide past each other, so they drift and never jump.
 vec4 cloud(sampler2D t, vec3 d){ vec2 u=vec2(atan(d.y,d.x)/(2.*PI)+.5,1.-pow(clamp(d.z,0.,1.),.7142857)); float a=fract(time/150.), b=fract(a+.5);
   return mix(textureLod(t,u+vec2((a-.5)*.022,0.),0.),textureLod(t,u+vec2((b-.5)*.022,0.),0.),abs(2.*a-1.)); }
@@ -31,9 +35,10 @@ vec3 sky(vec3 c, sampler2D t, vec3 d, float day, float hour, vec3 sun){
 vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, vec3 E, vec4 W, vec4 T4, vec3 sun, vec3 d){
   vec2 uv=uvOf(d); bool live=W.w>.5; vec4 A=live?textureLod(aux,uv,0.):vec4(0.,1.,0.,0.); float day=smoothstep(.5,.9,W.z);
   if(live&&A.b>.02){ float ph=uv.x*310.+uv.y*170.; uv+=A.b*(.25+.75*W.y)*vec2(sin(time*1.55+ph)+.5*sin(time*2.7+ph*1.7),.8*cos(time*1.25+ph*1.3))*vec2(.00042,.0009); }
-  vec3 dry=lin(crisp(pano,uv));
-  if(!live) return dry;
+  vec3 dry=lin(crisp(pano,uv)); float gr=1.+grain(uv)*sharp;
+  if(!live) return dry*gr;
   float D=1./max(A.g,.0009); vec3 S=E+d*D; float sz=A.r*16.-8., L=W.x, open_=d.z>0.?1.-smoothstep(.0,.0045,A.g):0.;
+  dry*=mix(gr,1.,open_);
   if(open_>0.) dry=mix(dry,sky(dry,cl,d,day,T4.x,sun),open_);
   // shadows of clouds pass over whatever stands in the sun
   float lum=dot(dry,vec3(.3,.5,.2)); if(day>0.&&open_<1.){ float k=smoothstep(.50,.72,vnoise(S.xy*.017+time*vec2(.020,.011))*.7+vnoise(S.xy*.05+time*vec2(.05,.02))*.3); dry*=1.-(1.-open_)*day*k*smoothstep(.10,.42,lum)*vec3(.46,.40,.30); }
@@ -124,7 +129,7 @@ export class Viewer {
     if (this.cache.has(spec.key)) return this.cache.get(spec.key);
     const job = (async () => {
       const [im, d, ...ps] = await Promise.all([Viewer.img(this.url(spec.src + '.webp')), spec.water ? Viewer.img(this.url(spec.src + '.d.webp')) : null, ...(spec.patches || []).map(p => Viewer.img(this.url(p.src)))]);
-      if (this.soft) { const out = { ...spec, w: im.width, h: im.height, t: pixels(im, 1536, ps.map((p, i) => [p, spec.patches[i]])), d: d ? pixels(d, 1536, []) : null }; return out; }
+      if (this.soft) { const out = { ...spec, w: im.width, h: im.height, t: pixels(im, 3072, ps.map((p, i) => [p, spec.patches[i]])), d: d ? pixels(d, 3072, []) : null }; return out; }
       const gl = this.gl, t = this.tex(im), out = { ...spec, w: im.width, h: im.height, t, d: d ? this.tex(d) : null };
       gl.bindTexture(gl.TEXTURE_2D, t); ps.forEach((p, i) => gl.texSubImage2D(gl.TEXTURE_2D, 0, Math.round(spec.patches[i].x * im.width), Math.round(spec.patches[i].y * im.height), gl.RGBA, gl.UNSIGNED_BYTE, p));
       im.close(); d?.close(); ps.forEach(p => p.close()); return out;
@@ -165,17 +170,20 @@ export class Viewer {
   endFade() { const f = this.fade; this.zoom = f.push ? 1 : f.z0; this.a = this.b; this.b = null; this.fade = null; if (f.yaw != null) { this.yaw = f.yaw; this.vy = 0; } if (f.pitch != null) this.pitch = f.pitch; f.done(); }
   // A plain version for browsers without WebGL 2: small, slow, and without waves, but playable.
   drawSoft(e) {
-    const S = e > .5 && this.b ? this.b : this.a, W = 420, H = Math.max(80, Math.round(W * this.c.clientHeight / Math.max(1, this.c.clientWidth))), sig = [S.key, this.yaw.toFixed(3), this.pitch.toFixed(3), this.zoom.toFixed(3), this.tide.toFixed(2), H].join(); if (sig === this.sig) return; this.sig = sig;
+    const S = e > .5 && this.b ? this.b : this.a, asp = this.c.clientHeight / Math.max(1, this.c.clientWidth), sig = [S.key, this.yaw.toFixed(3), this.pitch.toFixed(3), this.zoom.toFixed(3), this.tide.toFixed(2), asp.toFixed(3)].join();
+    if (sig !== this.sig) { this.sig = sig; this.calm = 0; } else if (++this.calm !== 10) return; // coarse while anything moves, fine once it rests
+    const fine = this.calm === 10, W = fine ? Math.min(1100, Math.max(420, this.c.clientWidth)) : 420, H = Math.max(80, Math.round(W * asp));
     if (this.c.width !== W || this.c.height !== H) { this.c.width = W; this.c.height = H; }
-    const o = this.out?.width === W && this.out.height === H ? this.out : this.out = this.soft.createImageData(W, H), { f, r, u } = this.basis(), [tx, ty] = this.tan(), T = S.t, w = T.width, h = T.height, D = S.water && S.d ? S.d.data : null, L = this.tide, E = S.eye;
-    const at = (x, y, z) => { const a = .5 + Math.atan2(x, y) / 6.2831853, b = .5 - Math.asin(z) / 2 / LAT; return (Math.min(h - 1, Math.max(0, b * h | 0)) * w + Math.min(w - 1, a * w | 0)) * 4; };
+    const o = this.out?.width === W && this.out.height === H ? this.out : this.out = this.soft.createImageData(W, H), { f, r, u } = this.basis(), [tx, ty] = this.tan(), T = S.t, w = T.width, h = T.height, P = T.data, D = S.water && S.d ? S.d.data : null, L = this.tide; let U = 0, V = 0;
+    const at = (x, y, z) => { U = (.5 + Math.atan2(x, y) / 6.2831853) * w - .5; V = (.5 - Math.asin(z) / 2 / LAT) * h - .5; return (Math.min(h - 1, Math.max(0, Math.round(V))) * w + (Math.round(U) + w) % w) * 4; };
     for (let j = 0, k = 0; j < H; j++) for (let i = 0; i < W; i++, k += 4) {
       const a = ((i + .5) / W * 2 - 1) * tx, b = (1 - (j + .5) / H * 2) * ty; let x = r[0] * a + u[0] * b + f[0], y = r[1] * a + u[1] * b + f[1], z = u[2] * b + f[2]; const n = Math.hypot(x, y, z); x /= n; y /= n; z /= n;
-      const p = at(x, y, z); let R = T.data[p], G = T.data[p + 1], B = T.data[p + 2];
-      if (D && z < 0) { const sz = D[p] / 255 * 16 - 8; if (sz < L) { const q = Math.exp(-(L - sz) / Math.max(.06, -z) * .3), F = .03 + .97 * (1 + z) ** 5, m = at(x, y, -z + .01), lt = S.light ?? 1; R = (R * q * .8 + 14 * lt * (1 - q)) * (1 - F) + T.data[m] * F; G = (G * q + 66 * lt * (1 - q)) * (1 - F) + T.data[m + 1] * F; B = (B * q + 72 * lt * (1 - q)) * (1 - F) + T.data[m + 2] * F; } }
+      const p = at(x, y, z); let R = P[p], G = P[p + 1], B = P[p + 2];
+      if (fine) { const y0 = Math.min(h - 2, Math.max(0, Math.floor(V))), x0 = Math.floor(U), fx = U - x0, fy = Math.min(1, Math.max(0, V - y0)), q0 = (y0 * w + (x0 + w) % w) * 4, q1 = (y0 * w + (x0 + 1) % w) * 4, s = w * 4, c0 = (1 - fx) * (1 - fy), c1 = fx * (1 - fy), c2 = (1 - fx) * fy, c3 = fx * fy; R = P[q0] * c0 + P[q1] * c1 + P[q0 + s] * c2 + P[q1 + s] * c3; G = P[q0 + 1] * c0 + P[q1 + 1] * c1 + P[q0 + s + 1] * c2 + P[q1 + s + 1] * c3; B = P[q0 + 2] * c0 + P[q1 + 2] * c1 + P[q0 + s + 2] * c2 + P[q1 + s + 2] * c3; }
+      if (D && z < 0) { const sz = D[p] / 255 * 16 - 8; if (sz < L) { const q = Math.exp(-(L - sz) / Math.max(.06, -z) * .3), F = .03 + .97 * (1 + z) ** 5, m = at(x, y, -z + .01), lt = S.light ?? 1; R = (R * q * .8 + 14 * lt * (1 - q)) * (1 - F) + P[m] * F; G = (G * q + 66 * lt * (1 - q)) * (1 - F) + P[m + 1] * F; B = (B * q + 72 * lt * (1 - q)) * (1 - F) + P[m + 2] * F; } }
       o.data[k] = R; o.data[k + 1] = G; o.data[k + 2] = B; o.data[k + 3] = 255;
     }
-    this.soft.putImageData(o, 0, 0); void E;
+    this.soft.putImageData(o, 0, 0);
   }
   loop(now) {
     requestAnimationFrame(t => this.loop(t)); if (this.dead || !this.a || this.paused || document.hidden) { this.last = now; return; }
@@ -197,7 +205,7 @@ export class Viewer {
       if (k >= 1) { mix = 0; this.endFade(); }
     }
     const { f, r, u } = this.basis(), [tx, ty] = this.tan(), A = this.a, B = this.b || A, U = this.u; void zoom;
-    gl.uniformMatrix3fv(U.cam, false, [...r, ...u, ...f]); gl.uniform2f(U.tf, tx, ty); gl.uniform1f(U.time, this.time % 1000); gl.uniform1f(U.mixAB, mix); gl.uniform1f(U.sharp, .55); gl.uniform2f(U.px, 1 / A.w, 1 / A.h);
+    gl.uniformMatrix3fv(U.cam, false, [...r, ...u, ...f]); gl.uniform2f(U.tf, tx, ty); gl.uniform1f(U.time, this.time % 1000); gl.uniform1f(U.mixAB, mix); gl.uniform1f(U.sharp, .17); gl.uniform2f(U.px, 1 / A.w, 1 / A.h);
     const bind = (i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); };
     bind(0, A.t); bind(1, A.d || A.t); bind(2, B.t); bind(3, B.d || B.t); bind(4, (A.light ?? 1) < .7 ? this.dusk : this.day); bind(5, (B.light ?? 1) < .7 ? this.dusk : this.day); bind(6, this.wv);
     const at = S => { const s = S.sun || [0, 0, 1], k = Math.max(0, f[0] * s[0] + f[1] * s[1] + f[2] * s[2]); return S.water ? 1.04 - .20 * k ** 6 : 1; }; const goal = at(A) * (1 - mix) + at(B) * mix; this.exp = (this.exp ?? goal) + (goal - (this.exp ?? goal)) * Math.min(1, dt * 2.2); gl.uniform1f(U.expo, this.exp);
