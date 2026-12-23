@@ -53,10 +53,12 @@ async function finale() { busy = true; await wait(600); A.rush(7, true); await V
 // ---- things you can touch
 let mk = [];
 function clearMarks() { $('#marks').textContent = ''; mk = []; }
-function layMarks() { clearMarks(); for (const p of G.spots(S)) { const e = el('div', 'mk' + (p.kind === 'go' ? p.door ? ' go door' : ' go' : '')); el('i', '', e); $('#marks').append(e); mk.push({ e, p }); } }
+const DEV = { scale: 'The balance', chest: 'The chest', lever: 'The tide engine', hours: 'The hour dial', clock: 'The clock', tanks: 'The tanks', reading: 'Three rings', creed: 'Three rings', drum5: 'The small drum', drum8: 'The great drum' };
+const label = p => p.kind === 'go' ? 'Go to ' + G.NODES[p.to].name.replace(/^The/, 'the') : p.kind === 'rub' ? 'Take a rubbing' : p.kind === 'dev' ? DEV[p.key] : p.kind === 'read' ? 'Read ' + PAPERS[p.key].title.replace(/^A/, 'a').replace(/^The/, 'the') : p.kind === 'take' ? 'Take the tool' : 'Look closer';
+function layMarks() { clearMarks(); for (const p of G.spots(S)) { const e = el('button', 'mk' + (p.kind === 'go' ? p.door ? ' go door' : ' go' : '')); el('i', '', e); e.setAttribute('aria-label', label(p)); e.onclick = () => { if (!busy && !device && !sheet) { A.wake(); act(p); } }; e.onfocus = () => { if (e.matches(':focus-visible')) { V.yaw = yawTo(V.a.eye, p.at); V.vy = 0; marks(true); } }; $('#marks').append(e); mk.push({ e, p }); } }
 let markT; function marks(on) { clearTimeout(markT); for (const m of mk) m.e.classList.toggle('on', on); if (on) markT = setTimeout(() => marks(false), 2600); }
 function frame() {
-  for (const { e, p } of mk) { const q = V.project(p.at, V.a.eye); if (!q) { e.style.display = 'none'; continue; } e.style.display = ''; e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; }
+  for (const { e, p } of mk) { const q = V.project(p.at, V.a.eye); if (!q) { e.style.transform = 'translate(-99px,-99px)'; continue; } e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; }
 }
 function tap(x, y) {
   A.wake(); if (busy || device || sheet || !playing) return; let best = null, bs = 1e9;
@@ -106,7 +108,7 @@ let gyro = null; addEventListener('deviceorientation', e => {
 
 async function begin(isNew) {
   A.wake(); A.volume(settings.volume); if (matchMedia('(pointer:coarse)').matches && !matchMedia('(display-mode:fullscreen)').matches) full();
-  if (isNew) { S = G.fresh(); save(); } $('#title').classList.add('off'); $('#bar').hidden = false; playing = true; ambience();
+  if (isNew) { S = G.fresh(); save(); } $('#title').classList.add('off'); setTimeout(() => $('#title').hidden = true, 1300); $('#bar').hidden = false; playing = true; ambience();
   V.tide = V.tideGoal = LVL[S.tide]; V.wind = V.windGoal = WIND[S.tide]; await V.show(spec(), { ms: 700, yaw: isNew ? 0 : undefined, pitch: isNew ? 0 : undefined }).catch(() => {}); layMarks(); near();
   const go = () => { say('Drag to look around. Tap to move or touch.', 5200); marks(true); };
   if (isNew) setTimeout(() => showPaper('letter', 0, go), 900); else { marks(true); }
