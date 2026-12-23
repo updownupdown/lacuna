@@ -89,3 +89,6 @@ h1{font-weight:400;font-size:clamp(2.6rem,11vh,4.6rem);margin:.05em 0 .25em;line
 .rub .keep{min-height:44px;padding:.3em 1.2em;font-size:1rem;color:#5a4128;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(90,65,40,.4)}
 .lay{display:grid;gap:8px;padding:8px 14px;justify-items:start;max-width:100%;max-height:100%}.lay button{display:block;line-height:0}.lay canvas{max-width:100%;height:auto;display:block}
 .grid button.held{background:rgba(120,85,40,.30);box-shadow:inset 0 0 0 2px rgba(120,60,30,.45)}
+#wait{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:12px;z-index:31;pointer-events:none}
+#wait i{width:14px;height:7px;border:2px solid rgba(255,246,222,.85);border-bottom:0;border-radius:14px 14px 0 0;animation:tide 1.5s infinite ease-in-out;filter:drop-shadow(0 0 4px rgba(0,0,0,.6))}#wait i:nth-child(2){animation-delay:.25s}#wait i:nth-child(3){animation-delay:.5s}
+@keyframes tide{0%,100%{opacity:.25;transform:translateY(3px)}50%{opacity:1;transform:none}}

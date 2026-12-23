@@ -30,20 +30,23 @@ let sayT; function say(t, ms = 3600) { const p = $('#say'); p.textContent = t; p
 
 const built = id => (G.picture(S, id) + '.webp') in meta.v;
 async function travel(spot) {
-  if (busy) return; if (!built(spot.to)) return say('The way on is still being built.'); busy = true; const from = S.node, to = spot.to, a = G.NODES[from], b = G.NODES[to]; marks(false); clearMarks();
+  if (busy) return; if (!built(spot.to)) return say('The way on is still being built.'); busy = true; ahead++; const from = S.node, to = spot.to, a = G.NODES[from], b = G.NODES[to]; marks(false); clearMarks();
   G.go(S, to); if (spot.boat) A.row(); else if (spot.door) { A.knock(); A.steps(3); } else A.steps(4, to === 'street' || to === 'school');
   // arrive facing the way you were walking
   const turn = !b.out || !a.out; const back = b.spots.find(p => p.kind === 'go' && p.to === from);
   let yaw = turn && back ? yawTo(b.eye, back.at) + Math.PI : yawTo(a.eye, b.eye); if (!a.out && b.out && back) yaw = yawTo(b.eye, back.at) + Math.PI;
   try {
-    if (spot.door || spot.boat || turn) { $('#fade').classList.add('on'); await Promise.all([V.load(spec()), wait(spot.boat ? 1700 : 650)]); await V.show(spec(), { ms: 10, yaw, pitch: 0 }); $('#fade').classList.remove('on'); }
-    else { const y0 = V.yaw; let d = (yaw - y0) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 1.2) V.yaw = y0; else yaw = y0; await V.show(spec(), { ms: 950, push: .5 }); }
+    if (spot.door || spot.boat || turn) { $('#fade').classList.add('on'); await Promise.all([waiting(V.load(spec())), wait(spot.boat ? 1700 : 650)]); await V.show(spec(), { ms: 10, yaw, pitch: 0 }); $('#fade').classList.remove('on'); }
+    else { const y0 = V.yaw; let d = (yaw - y0) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 1.2) V.yaw = y0; else yaw = y0; await waiting(V.load(spec())); await V.show(spec(), { ms: 950, push: .5 }); }
     save(); ambience(); near(); if (to === 'ending' && !S.flags.ended) { S.flags.ended = true; save(); setTimeout(() => say('The sea is quite still.'), 1500); }
   } catch (e) { G.NODES[from] && (S.node = from); $('#fade').classList.remove('on'); say('That place has not loaded. Check your connection and try again.'); console.error(e); }
   busy = false; layMarks(); setTimeout(() => marks(true), 250); setTimeout(() => marks(false), 2400);
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
-function near() { for (const p of G.spots(S)) if (p.kind === 'go' && built(p.to)) V.load(spec(p.to)).catch(() => {}); }
+// fetch the neighbouring places one at a time, so that the one you walk to never waits behind the others
+let ahead = 0; async function near() { const me = ++ahead; for (const p of G.spots(S)) if (p.kind === 'go' && built(p.to)) { if (me !== ahead) return; await V.load(spec(p.to)).catch(() => {}); } }
+// a quiet sign that the way is still coming into view
+function waiting(job) { const t = setTimeout(() => $('#wait').hidden = false, 450); return job.finally(() => { clearTimeout(t); $('#wait').hidden = true; }); }
 async function refresh() { try { await V.show(spec(), { ms: 700 }); } catch (e) { console.error(e); } clearMarks(); layMarks(); near(); }
 
 async function tide(t) {
