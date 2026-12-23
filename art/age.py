@@ -52,7 +52,7 @@ def age_all(eye, rmax=24, fine=1.0, inside=False):
         todo.append(o)
     for o in todo: me, n = age(o, eye, dg, fine, rmax, inside); undo.append((o, me)); tot += n
     c = []
-    for o, me in undo: x = bpy.data.objects.new(o.name + '_aged', me); bpy.context.collection.objects.link(x); x.pass_index = o.pass_index; o.hide_render = True; c.append(x)
+    for o, me in undo: x = bpy.data.objects.new(o.name + '_aged', me); bpy.context.collection.objects.link(x); x.pass_index = o.pass_index; x.visible_camera = o.visible_camera; x.visible_shadow = o.visible_shadow; o.hide_render = True; c.append(x)
     print('AGED', len(todo), 'things', tot, 'points', round(time.time() - t, 1), 's', flush=True)
     def back():
         for o, _ in undo: o.hide_render = False

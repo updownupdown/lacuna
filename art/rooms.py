@@ -124,7 +124,8 @@ def goods_geo(kind, loc, tag=True, s=1.0):
         tr = .1; th = 0
     if tag and kind not in ('fish', 'anchor'):
         k = f'tag_{kind}'; wd = {'pebble': .115, 'crate': .23}.get(kind, .15)
-        G.carved(G.from_inscr(k, 70), wd, (0, -tr - .012, th - (.045 if kind != 'pebble' else .068)), (-.12, 0, 0), base=(.70, .62, .48), depth=.003, thick=.008, edge=.003, ink=(.06, .05, .05))
+        had = set(bpy.data.objects); G.carved(G.from_inscr(k, 70), wd, (0, -tr - (.026 if kind == 'crate' else .014), th - (.045 if kind != 'pebble' else .068)), (-.12, 0, 0), base=(.70, .62, .48), depth=.003, thick=.008, edge=.003, ink=(.06, .05, .05))
+        for o in set(bpy.data.objects) - had: o['keep'] = 1
     for o in set(bpy.data.objects) - before: o.matrix_basis = T0 @ o.matrix_basis
 
 def weight_geo(k, loc, s=1.0):
