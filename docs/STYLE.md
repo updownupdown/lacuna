@@ -36,6 +36,13 @@ Counts are 3, 9 and 27. A great cap or dome has 27 ribs and looks like a limpet,
 - Bands on every sea wall: weed, then shell, then salt.
 - Roofs are overturned boats, or limpet caps with missing plates. They sag, and are patched with lead, sail and planks.
 
+### Nothing escapes it
+Every block, plank and fitting has stood in salt wind for centuries, the unbroken ones too (`art/age.py`, `N.aged` in `art/thole.py`):
+- corners rounded, edges broken, faces pitted into honeycomb and combed along the bed of the stone; worst below the high-water line
+- pale where hands, feet and weather rub, dark in every hollow; black crust, salt bloom, green damp, ochre lichen, rust run down from old iron
+- wood silvered and split along the grain; iron scaled; bronze streaked green, bright only where it is still handled
+- leaves folded, uneven and spotted, some dead on the stem; stems fork and wander; grass leans the way the wind blows
+
 ## Growing things
 The seeds came with the builders. They are the last of what grew where the builders lived, so a tree is kept the way a
 flame is kept. Nobody on the mainland has a name for any of them.
