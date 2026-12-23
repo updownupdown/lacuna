@@ -23,7 +23,7 @@ export function openDevice(key, ctx) {
   // show `u` (a picture of the region `all`) inside rectangle r only
   const slot = (r, all) => { const e = el('div', 'slot', st); put(e, r); const W = r[2] - r[0], H = r[3] - r[1], w = all[2] - all[0], h = all[3] - all[1];
     e.style.backgroundSize = `${w / W * 100}% ${h / H * 100}%`; e.style.backgroundPosition = `${w === W ? 0 : (r[0] - all[0]) / (w - W) * 100}% ${h === H ? 0 : (r[1] - all[1]) / (h - H) * 100}%`; return u => { e.style.backgroundImage = u ? `url(${D}${u}.webp${Q})` : 'none'; }; };
-  const hit = (r, fn, label, pad = 0) => { const b = el('button', 'hit', st); put(b, [r[0] - pad, r[1] - pad * 2, r[2] + pad, r[3] + pad * 2]); b.setAttribute('aria-label', label); b.addEventListener('pointerdown', e => { e.preventDefault(); const q = b.getBoundingClientRect(); fn((e.clientX - q.left) / q.width, (e.clientY - q.top) / q.height, b); }); b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(.5, .5, b); } }; return b; };
+  const hit = (r, fn, label, pad = 0) => { const b = el('button', 'hit', st); put(b, [r[0] - pad, r[1] - pad * 2, r[2] + pad, r[3] + pad * 2]); b.setAttribute('aria-label', label); b.addEventListener('pointerdown', e => { e.preventDefault(); const q = b.getBoundingClientRect(); fn((e.clientX - q.left) / q.width, (e.clientY - q.top) / q.height, b); }); b.onkeydown = e => { const y = { Enter: .5, ' ': .5, ArrowUp: .1, ArrowDown: .9 }[e.key]; if (y) { e.preventDefault(); fn(.5, y, b); } }; return b; };
   const saved = () => ctx.save(); const later = (f, ms) => setTimeout(() => { if (!shut) f(); }, ms);
   let clean = null;
 
