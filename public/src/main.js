@@ -8,7 +8,7 @@ import { hint } from './hints.js';
 const $ = q => document.querySelector(q), SAVE = 'lacuna.v1', SET = 'lacuna.settings';
 const el = (t, c, p, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; p?.append(e); return e; };
 let S, V, meta, playing = false, busy = false, device = null, sheet = null;
-const settings = { volume: .8, tilt: false, ...load(SET) };
+const settings = { volume: .8, tilt: false, ways: true, ...load(SET) };
 function load(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch { return null; } }
 function save() { if (V && S) V.hourGoal = hour(); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { /* private window: play on without saving */ } }
 const keep = () => { try { localStorage.setItem(SET, JSON.stringify(settings)); } catch { /* same */ } };
@@ -59,17 +59,30 @@ async function finale() { busy = true; await wait(600); A.rush(7, true); await V
 
 // ---- things you can touch
 let mk = [];
-function clearMarks() { $('#marks').textContent = ''; mk = []; }
+function clearMarks() { $('#marks').textContent = ''; mk = []; for (const e of [L_, R_]) e.classList.remove('on'); }
+// two small arrows at the edges of the picture: a way on lies further round that side
+const L_ = $('#way-l'), R_ = $('#way-r'); for (const e of [L_, R_]) e.onclick = () => { if (e.goal == null || busy || device || sheet) return; A.wake(); V.turn(e.goal); };
 const DEV = { scale: 'The balance', chest: 'The chest', lever: 'The tide engine', hours: 'The hour dial', clock: 'The clock', tanks: 'The tanks', reading: 'Three rings', creed: 'Three rings', drum5: 'The small drum', drum8: 'The great drum' };
 const label = p => p.kind === 'go' ? 'Go to ' + G.NODES[p.to].name.replace(/^[TBI]/, c => c.toLowerCase()) : p.kind === 'rub' ? 'Take a rubbing' : p.kind === 'dev' ? DEV[p.key] : p.kind === 'read' ? 'Read ' + PAPERS[p.key].title.replace(/^A /, 'a ').replace(/^The/, 'the') : p.kind === 'take' ? 'Take the tool' : 'Look closer';
-function layMarks() { clearMarks(); for (const p of G.spots(S)) { const e = el('button', 'mk' + (p.kind === 'go' ? p.door ? ' go door' : ' go' : '')); el('i', '', e); e.setAttribute('aria-label', label(p)); e.onclick = () => { if (!busy && !device && !sheet) { A.wake(); act(p); } }; e.onfocus = () => { if (e.matches(':focus-visible')) { V.yaw = yawTo(V.a.eye, p.at); V.vy = 0; marks(true); } }; $('#marks').append(e); mk.push({ e, p }); } }
+function layMarks() { clearMarks(); for (const p of G.spots(S)) { const e = el('button', 'mk' + (p.kind === 'go' ? p.door ? ' go door' : ' go' : '')); el('i', '', e); if (p.kind === 'go') el('b', '', e, label(p).slice(6).replace(/^./, c => c.toUpperCase())); e.setAttribute('aria-label', label(p)); e.onclick = () => { if (!busy && !device && !sheet) { A.wake(); act(p); } }; e.onfocus = () => { if (e.matches(':focus-visible')) { V.yaw = yawTo(V.a.eye, p.at); V.vy = 0; marks(true); } }; $('#marks').append(e); mk.push({ e, p }); } }
 let markT; function marks(on) { clearTimeout(markT); for (const m of mk) m.e.classList.toggle('on', on); if (on) markT = setTimeout(() => marks(false), 2600); }
 function frame() {
-  for (const { e, p } of mk) { const q = V.project(p.at, V.a.eye); if (!q) { e.style.transform = 'translate(-99px,-99px)'; continue; } e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; }
+  const W = innerWidth, half = V.halfWidth(); let near_ = null, nd = .30, l = null, r = null, ld = 9, rd = 9;
+  for (const m of mk) {
+    const { e, p } = m, q = V.project(p.at, V.a.eye), go = p.kind === 'go'; let d = 0;
+    if (go) { d = (yawTo(V.a.eye, p.at) - V.yaw) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; }
+    const seen = q && q.x > 24 && q.x < W - 24;
+    if (go && settings.ways) { if (seen) { const c = Math.hypot((q.x / W - .5), (q.y / innerHeight - .5) * .5); if (c < nd) { nd = c; near_ = m; } } else if (d < 0 && -d < ld) { ld = -d; l = p; } else if (d >= 0 && d < rd) { rd = d; r = p; } }
+    if (!q) { e.style.transform = 'translate(-999px,-999px)'; continue; } e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`;
+    if (go) { const k = Math.min(1.5, Math.max(.55, 7 / Math.hypot(p.at[0] - V.a.eye[0], p.at[1] - V.a.eye[1]))); e.style.setProperty('--k', k.toFixed(2)); }
+  }
+  for (const m of mk) m.e.classList.toggle('near', m === near_);
+  for (const [e, p] of [[L_, l], [R_, r]]) { const on = !!p && !busy && playing && settings.ways; e.classList.toggle('on', on); e.tabIndex = on ? 0 : -1; if (on && e.at !== p) { e.at = p; e.goal = yawTo(V.a.eye, p.at); const n = label(p).slice(6); e.lastElementChild.textContent = n.replace(/^./, c => c.toUpperCase()); e.setAttribute('aria-label', 'Turn towards ' + n); } }
 }
 function tap(x, y) {
   A.wake(); if (busy || device || sheet || !playing) return; let best = null, bs = 1e9;
   for (const p of G.spots(S)) { const q = V.project(p.at, V.a.eye); if (!q) continue; const r = Math.max(26, p.r * q.k), d = Math.hypot(q.x - x, q.y - y); if (d < r && d / Math.sqrt(r) + (p.kind === 'say' ? 3 : 0) < bs) { bs = d / Math.sqrt(r) + (p.kind === 'say' ? 3 : 0); best = p; } }
+  if (!best) { let bd = .22; const a = V.ray(x, y); if (a.pitch < .04) for (const p of G.spots(S)) if (p.kind === 'go') { let d = Math.abs(yawTo(V.a.eye, p.at) - a.yaw) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; if (d < bd) { bd = d; best = p; } } }
   if (!best) { marks(true); return; } act(best);
 }
 function act(p) {
@@ -109,10 +122,12 @@ function book() {
   if (tab === 'memo') { const a = el('textarea', '', b); a.value = S.memo; a.placeholder = 'Anything you want to remember'; a.oninput = () => { S.memo = a.value; save(); }; }
   openSheet(d);
 }
+const ways = () => document.body.classList.toggle('ways', settings.ways); ways();
 function menu() {
   const d = el('section', 'paper menu'); let r = el('label', 'row', d, 'Sound'); const v = el('input', '', r); v.type = 'range'; v.min = 0; v.max = 1; v.step = .05; v.value = settings.volume; v.oninput = () => { settings.volume = +v.value; A.volume(settings.volume); keep(); }; v.onchange = () => A.bell(true, 0, .4);
   if ('DeviceOrientationEvent' in window && matchMedia('(pointer:coarse)').matches) { r = el('label', 'row', d, 'Look by tilting the phone'); const c = el('input', '', r); c.type = 'checkbox'; c.checked = settings.tilt; c.onchange = async () => { settings.tilt = c.checked; if (c.checked && DeviceOrientationEvent.requestPermission) { try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') { c.checked = settings.tilt = false; } } catch { c.checked = settings.tilt = false; } } gyro = null; keep(); }; }
   if (document.documentElement.requestFullscreen) { r = el('button', 'row', d, document.fullscreenElement ? 'Leave full screen' : 'Full screen'); r.onclick = () => { document.fullscreenElement ? document.exitFullscreen() : full(); closeSheet(); }; }
+  r = el('label', 'row', d, 'Show the ways on'); { const c = el('input', '', r); c.type = 'checkbox'; c.checked = settings.ways; c.onchange = () => { settings.ways = c.checked; ways(); keep(); }; }
   r = el('button', 'row', d, 'Show what can be touched'); r.onclick = () => { closeSheet(); marks(true); };
   if (playing) { r = el('button', 'row', d, 'Ask for a nudge'); r.onclick = () => nudge(); }
   r = el('button', 'row', d, 'Start again'); r.onclick = () => { if (r.dataset.sure) { localStorage.removeItem(SAVE); location.reload(); } else { r.dataset.sure = 1; r.textContent = 'Tap again to lose this journey'; } };
@@ -135,14 +150,14 @@ async function begin(isNew) {
   A.wake(); A.volume(settings.volume); if (matchMedia('(pointer:coarse)').matches && !matchMedia('(display-mode:fullscreen)').matches) full();
   if (isNew) { S = G.fresh(); save(); } $('#title').classList.add('off'); setTimeout(() => $('#title').hidden = true, 1300); $('#bar').hidden = false; playing = true; hands(); ambience();
   V.tide = V.tideGoal = LVL[S.tide]; V.wind = V.windGoal = WIND[S.tide]; await V.show(spec(), { ms: 700, yaw: isNew ? 0 : undefined, pitch: isNew ? 0 : undefined }).catch(() => {}); layMarks(); near();
-  const go = () => { say('Drag to look around. Tap to move or touch.', 5200); marks(true); };
+  const go = () => { say('Drag to look around. Tap a ring to walk there.', 5200); marks(true); };
   if (isNew) setTimeout(() => showPaper('letter', 0, go), 900); else { marks(true); }
 }
 async function boot() {
   const note = $('#t-note'); note.textContent = 'Loading…';
   try {
     S = { ...G.fresh(), ...(load(SAVE) || {}) }; if (!G.NODES[S.node]) S.node = 'landing'; S.tanks[1] = G.seaTank(S.tide, S.tanks[1] ? 8 : 0);
-    V = new Viewer($('#view'), u => u + "?v=5"); V.onframe = frame; V.still = matchMedia('(prefers-reduced-motion:reduce)').matches; V.ontap = tap; V.onrestore = () => { V.a = V.b = null; V.show(spec()); };
+    V = new Viewer($('#view'), u => u + "?v=6"); V.onframe = frame; V.still = matchMedia('(prefers-reduced-motion:reduce)').matches; V.ontap = tap; V.onrestore = () => { V.a = V.b = null; V.show(spec()); };
     [meta] = await Promise.all([fetch('src/panos.json').then(r => r.json()), loadDrawings(), loadRects()]);
     V.url = u => u + '?v=' + (meta.v[u.split('/').pop()] || 0); 
     V.tide = V.tideGoal = LVL[S.tide]; V.wind = V.windGoal = WIND[S.tide]; V.hour = V.hourGoal = hour(); V.wet = S.tide === 'low' ? [4, .5] : [-9, 0]; await V.show(spec(), { yaw: G.NODES[S.node].yaw ?? 0 });

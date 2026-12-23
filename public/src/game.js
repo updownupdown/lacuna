@@ -72,7 +72,7 @@ export const NODES = {
     { kind: 'go', to: 'school', at: [0, -2.9, 1.2], r: 1.1, door: 1 }, { kind: 'rub', key: 'almanac', at: [0, 2.72, 1.8], r: 1.2 }, { kind: 'read', key: 'ilfra', at: [1.1, .85, .85], r: .5 }, { kind: 'read', key: 'office', at: [2.35, -.75, 1.35], r: .7 }] },
   study: { eye: [0, -.25, 1.65], img: 'study', name: 'The Warden’s study', yaw: -1.1, spots: [
     { kind: 'go', to: 'wardendoor', at: [2.62, -2.62, 1.2], r: 1, door: 1 }, { kind: 'read', key: 'marrec', at: [-2.08, .97, .85], r: .5 }, { kind: 'rub', key: 'songbronze', at: [2.55, -.95, 1.2], r: .75 }, { kind: 'read', key: 'chart', at: [-2.12, 2.93, 1.52], r: .7 },
-    { kind: 'say', text: 'He has tried to write it again and again, and cut it out each time.', at: [1.64, 3.09, 2.3], r: 1 }, { kind: 'say', text: 'A model of the moon and the water. It has been stopped halfway between.', at: [-.2, 1.2, 1.4], r: .55 }] },
+    { kind: 'say', text: 'Somebody has tried to write it again and again, and cut it out each time.', at: [1.64, 3.09, 2.3], r: 1 }, { kind: 'say', text: 'A model of the moon and the water. It has been stopped halfway between.', at: [-.2, 1.2, 1.4], r: .55 }] },
   gateroom: { eye: [0, -3.3, 1.75], img: s => s.flags.gate ? 'gateroom_open' : 'gateroom', dusk: true, name: 'Inside the Mouth', yaw: 0, spots: [
     { kind: 'go', to: 'threshold', at: [0, -5.9, 1.8], r: 3, door: 1 }, { kind: 'dev', key: 'drum8', at: [0, -1.75, 1.3], r: .95, if: s => !s.flags.gate }, { kind: 'go', to: 'ending', at: [0, 14, 1.9], r: 3.6, if: s => s.flags.gate }] },
   ending: { eye: [4.7, 1, 1.75], img: 'ending', dusk: true, name: 'The far side', yaw: 0, spots: [

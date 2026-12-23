@@ -31,7 +31,14 @@ vec4 cloud(sampler2D t, vec3 d){ vec2 u=vec2(atan(d.y,d.x)/(2.*PI)+.5,1.-pow(cla
 vec3 sky(vec3 c, sampler2D t, vec3 d, float day, float hour, vec3 sun){
   if(d.z<=0.) return c; vec4 k=cloud(t,d); float s=k.r*k.r*2.6, g=k.g*k.g, low=exp(-d.z*7.);
   vec3 sc=mix(vec3(1.18,.60,.32),mix(vec3(1.02,.97,.90),vec3(1.12,.90,.64),hour),day), am=mix(vec3(.26,.25,.36),vec3(.40,.50,.64),day);
-  vec3 l=sc*s*.60+am*g*.62; l=mix(l,c*1.05+.02,low*.55); return mix(c,min(l,1.25),k.a*.96); }
+  vec3 l=sc*s*.80+am*(.10+g)*mix(.66,.92,day); l=mix(l,c*1.05+.02,low*.55); return mix(c,min(l,1.25),k.a*.96); }
+float open(sampler2D aux, vec2 uv){ return 1.-smoothstep(.0,.0045,textureLod(aux,uv,0.).g); }
+vec3 airlight(vec3 d, vec3 sun, float day, float hour){ float s=max(dot(d,sun),0.); vec3 a=mix(vec3(.30,.27,.36),mix(vec3(.56,.69,.80),vec3(.66,.66,.62),hour),day), g=mix(vec3(1.10,.52,.24),mix(vec3(.92,.86,.74),vec3(1.1,.80,.50),hour),day); return a+g*(pow(s,3.)*.28+pow(s,14.)*.40); }
+vec3 air(vec3 c, vec3 E, vec3 d, float D, vec4 W, vec3 sun, float day, float hour){
+  float calm=1.-smoothstep(.02,.5,W.y), z0=E.z-W.x, k=d.z*D, H=9., h=2.1; D=min(D,900.);
+  float hi=exp(-max(z0,0.)/H)*(abs(k)<.01?1.:(1.-exp(-k/H))*H/k), lo=exp(-max(z0,0.)/h)*(abs(k)<.01?1.:(1.-exp(-clamp(k,-60.,200.)/h))*h/k);
+  vec3 a=E+d*min(D*.35,30.), b=E+d*min(D*.8,95.); vec2 v=time*vec2(.42,.23); float n=vnoise((a.xy+v)*.055)*.45+vnoise((b.xy+v)*.030+7.)*.55; n=smoothstep(.34,.80,n);
+  float t=D*(hi*mix(.0016,.0030,1.-day)+lo*n*mix(.0040,.0170,max(calm,.35*(1.-day)))); return mix(c,airlight(d,sun,day,hour),(1.-exp(-t))*.92); }
 vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, vec3 E, vec4 W, vec4 T4, vec3 sun, vec3 d){
   vec2 uv=uvOf(d); bool live=W.w>.5; vec4 A=live?textureLod(aux,uv,0.):vec4(0.,1.,0.,0.); float day=smoothstep(.5,.9,W.z);
   if(live&&A.b>.02){ float ph=uv.x*310.+uv.y*170.; uv+=A.b*(.25+.75*W.y)*vec2(sin(time*1.55+ph)+.5*sin(time*2.7+ph*1.7),.8*cos(time*1.25+ph*1.3))*vec2(.00042,.0009); }
@@ -45,11 +52,12 @@ vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, vec3 E, vec4 W, vec4 T4,
   // stone the tide has just left stays dark, and a lip of damp follows the edge
   { float ed=(vnoise(S.xy*1.7+S.z)*.5+vnoise(S.xy*7.)*.2-.35); float wet=(1.-open_)*max(T4.z*smoothstep(T4.y+.10,T4.y-.30,sz+ed*.9),smoothstep(L+.34,L+.03,sz+ed*.5)*.9)*step(sz,7.9); float g=dot(dry,vec3(.3,.5,.2)); dry=mix(dry,mix(vec3(g),dry,1.35)*vec3(.50,.52,.55),wet*.92);
     float gl=pow(1.-clamp(-d.z,0.,1.),5.)*wet*step(d.z,-.02)*smoothstep(4.,12.,D); if(gl>.01){ vec2 h=vec2(0.,.005); float fl=1.-smoothstep(.15,.6,abs(textureLod(aux,uv+h,0.).r-A.r)*16./(D*.0113)); dry+=pick(pano,normalize(vec3(d.xy+(vnoise(S.xy*3.)-.5)*.05,-d.z+.02)))*gl*fl*.6; } }
+  dry=mix(air(dry,E,d,D,W,sun,day,T4.x),dry,open_); if(open_>0.) dry=mix(dry,air(dry,E,d,900.,W,sun,day,T4.x),open_*exp(-max(d.z,0.)*9.));
   if(d.z>-.0005) return dry;
   float t=(L-E.z)/d.z; vec3 P=E+d*t; float foot=t*.0013/max(.05,-d.z);
   float lap=(sin(time*.9+P.x*.35+P.y*.22)*.6+sin(time*.53-P.x*.21+P.y*.4)*.4)*.045*W.y, dv=L+lap-sz;
   float under=smoothstep(-.03,.05,dv); if(under<=0.) return dry;
-  vec2 g=waves(P.xy,foot)*(.035+.30*W.y); vec3 n=normalize(vec3(-g,1.));
+  vec2 g=waves(P.xy,foot)*(.035+.30*W.y)/(1.+foot*5.); vec3 n=normalize(vec3(-g,1.));
   float path=max(0.,L-sz)/max(.10,-d.z);
   vec2 ruv=uv+g*vec2(.010,.020)*min(1.,path*.35)*smoothstep(60.,2.,t); vec3 below=lin(textureLod(pano,ruv,0.).rgb);
   vec3 B=tile(P.xy+d.xy*min(path,6.)+vec2(.10,.07)*time,3.1,foot), C2=tile(P.yx*1.1-vec2(.08,.11)*time,3.9,foot); float cau=min(B.b,C2.b)*4.6-.35; below*=1.+day*cau*exp(-path*.16)*smoothstep(.0,.5,dv)*smoothstep(40.,8.,t);
@@ -63,14 +71,17 @@ vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, vec3 E, vec4 W, vec4 T4,
   float sg=.13*W.y+.004, cv=clamp(dot(-d,n),0.,1.); float F=.02+.98*pow(1.-cv,5.*exp(-2.2*sg))/(1.+14.*pow(sg,1.5));
   vec3 c=mix(body,refl,clamp(F,0.,1.));
   if(!hit){ float sp=max(0.,dot(r,sun)); c+=mix(vec3(1.,.55,.28),vec3(1.,.93,.8),day)*(pow(sp,900.)*5.+pow(sp,90.)*.22)*(.25+.75*W.y); }
-  float lace=min(tile(P.xy+vec2(.05,.03)*time,1.9,foot).b+.10,1.)*1.3, edge=smoothstep(.30,.0,abs(dv)); float fm=edge*smoothstep(.62-edge*.42,.95-edge*.30,lace+.35*vnoise(P.xy*1.3+time*.2))*(.15+.85*W.y); c=mix(c,mix(vec3(.55,.45,.45),vec3(.80,.86,.85),day),fm*.75);
-  float far=1.-exp(-t/420.); vec3 hz=pick(pano,normalize(vec3(d.xy,.012))); c=mix(c,hz,far*.85);
+  float lace=min(tile(P.xy+vec2(.05,.03)*time,1.9,foot).b+.10,1.)*1.3, edge=smoothstep(.30,.0,abs(dv)); float fm=edge*smoothstep(.62-edge*.42,.95-edge*.30,lace+.35*vnoise(P.xy*1.3+time*.2))*(.15+.85*W.y)*smoothstep(48.,9.,t); c=mix(c,mix(vec3(.55,.45,.45),vec3(.80,.86,.85),day),fm*.75);
+  float far=1.-exp(-t/420.); vec3 hz=pick(pano,normalize(vec3(d.xy,.012))); c=mix(c,hz,far*.85); c=air(c,E,d,t,W,sun,day,T4.x);
   return mix(dry,c,under);
 }
 vec3 grade(vec3 c, vec4 T4, vec4 W, sampler2D aux, sampler2D cl, vec3 sun, vec3 d){
   if(W.w<.5) return c; float day=smoothstep(.5,.9,W.z); c=mix(c,c*vec3(1.13,.97,.80),T4.x*day*.85);
   vec2 su=uvOf(sun); float vis=(1.-smoothstep(.0,.0045,textureLod(aux,su,0.).g))*.6+(1.-smoothstep(.0,.0045,textureLod(aux,su+vec2(.006,-.006),0.).g))*.4; vis*=1.-.7*cloud(cl,sun).a;
-  float s=max(dot(d,sun),0.); vec3 g=mix(vec3(1.,.50,.22),mix(vec3(1.,.95,.86),vec3(1.,.82,.58),T4.x),day)*(pow(s,5.)*.075+pow(s,28.)*.16+pow(s,240.)*.40)*vis; return c+g*(1.-c*.6); }
+  float s=max(dot(d,sun),0.); vec3 g=mix(vec3(1.,.50,.22),mix(vec3(1.,.95,.86),vec3(1.,.82,.58),T4.x),day)*(pow(s,5.)*.075+pow(s,28.)*.16+pow(s,240.)*.40)*vis; c+=g*(1.-c*.6);
+  if(s>.2){ vec2 a=uvOf(d), v=su-a; v.x-=floor(v.x+.5); v*=min(1.,.20/length(v)); float j=hash(q*431.+fract(time)*.37), o=0.; for(int i=0;i<9;i++) o+=open(aux,a+v*(float(i)+j)/9.); o/=9.;
+    c+=mix(vec3(1.,.48,.20),mix(vec3(1.,.93,.80),vec3(1.,.78,.52),T4.x),day)*smoothstep(.0,.9,o)*pow(s,3.)*mix(.17,.25,1.-W.y)*(1.-c*.7); }
+  return c; }
 void main(){
   vec3 d=normalize(cam*vec3(q.x*tf.x,q.y*tf.y,1.));
   vec3 c=vec3(0.);
@@ -154,6 +165,10 @@ export class Viewer {
     const v = pt.map((x, i) => x - eye[i]), { f, r, u } = this.basis(), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], z = dot(v, f); if (z <= .02) return null;
     const [tx, ty] = this.tan(); return { x: (dot(v, r) / z / tx + 1) / 2 * this.c.clientWidth, y: (1 - dot(v, u) / z / ty) / 2 * this.c.clientHeight, z, k: this.c.clientHeight / 2 / ty / z };
   }
+  halfWidth() { return Math.atan(this.tan()[0]); }
+  // the direction of a point on the screen
+  ray(x, y) { const [tx, ty] = this.tan(), { f, r, u } = this.basis(), a = (x / this.c.clientWidth * 2 - 1) * tx, b = (1 - y / this.c.clientHeight * 2) * ty, d = [0, 1, 2].map(i => r[i] * a + u[i] * b + f[i]); return { yaw: Math.atan2(d[0], d[1]), pitch: Math.atan2(d[2], Math.hypot(d[0], d[1])) }; }
+  turn(yaw) { let d = (yaw - this.yaw) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; this.vy = 0; this.sweep = { from: this.yaw, d, t: 0, T: this.still ? .01 : .45 + Math.abs(d) * .32 }; }
   input() {
     const c = this.c, pts = new Map(); let moved = 0, start = 0, pinch = 0, down = null;
     c.addEventListener('pointerdown', e => { c.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { moved = 0; start = performance.now(); down = [e.clientX, e.clientY]; } this.vy = this.vp = 0; this.held = true; });
@@ -190,6 +205,7 @@ export class Viewer {
     const raw = (now - this.last) / 1000, dt = Math.min(.05, raw); this.last = now; this.time += dt;
     // settle on a drawing size the phone can hold
     this.avg = (this.avg ?? .016) * .95 + raw * .05; if (raw < .5) { if (this.avg > .026 && this.scale > .55) { this.scale *= .9; this.avg = .018; } }
+    if (this.held || this.fade) this.sweep = null; if (this.sweep) { const w = this.sweep; w.t = Math.min(1, w.t + dt / w.T); this.yaw = w.from + w.d * w.t * w.t * (3 - 2 * w.t); this.pitch *= 1 - Math.min(1, dt * 2); if (w.t >= 1) this.sweep = null; }
     if (!this.held) { const k = Math.exp(-dt * 5); this.yaw += this.vy * dt; this.pitch += this.vp * dt; this.vy *= k; this.vp *= k; }
     this.pitch = Math.max(-.72, Math.min(.72, this.pitch));
     const slew = (a, b, s) => Math.abs(b - a) < s ? b : a + Math.sign(b - a) * s;

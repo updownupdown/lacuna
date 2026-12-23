@@ -19,7 +19,8 @@ vol = run(g('NOISE'), (1024, 1024), {}, {}); vol.repeat_x = vol.repeat_y = False
 n = Image.open(M + '/assets/noise.webp').convert('RGBA'); noi = c.texture(n.size, 4, n.tobytes()); noi.repeat_x = noi.repeat_y = True
 r = random.Random(int(seed * 1000)); az = math.atan2(sy, sx); at = lambda a, d, w, h: (math.cos(a) * d, math.sin(a) * d, w, h); sd = r.choice([-1, 1])
 tow = [at(az + sd * r.uniform(.62, .92), r.uniform(27, 35), r.uniform(5.5, 7.5), r.uniform(6, 8.5)), at(az + math.pi + r.uniform(-.65, .65), r.uniform(25, 33), r.uniform(7, 9), r.uniform(7.5, 10)), at(az - sd * r.uniform(1.5, 2.1), r.uniform(34, 43), r.uniform(5, 7.5), r.uniform(5.5, 8))]
-if os.environ.get("NOTOW", "1") == "1": tow = [(500., 500., 1., 1.)] * 3
+if os.environ.get("TOW"): tow = [tuple(map(float, q.split(","))) for q in os.environ["TOW"].split(";")]   # east,south,width,height in km
+else: tow = [(500., 500., 1., 1.)] * 3
 t = run(g('SKY'), (W, H), dict(uSize=(W, H), uS=(sx, sz, sy), uLook=(cover, tall, high, 1.0), uTow=tow, uSeed=seed, uSteps=84.0), dict(uVol=vol, uNoi=noi))
 a = np.frombuffer(t.read(), 'u1').reshape(H, W, 4)[::-1]
 # colour channels of clear air are filled in so that filtering never drags in black

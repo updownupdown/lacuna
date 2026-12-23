@@ -15,7 +15,14 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .mk i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border:1.5px solid rgba(255,246,222,.85);border-radius:50%;box-shadow:0 0 10px rgba(0,0,0,.45),inset 0 0 6px rgba(0,0,0,.25)}
 .mk.go i{transform:scaleY(.42);width:38px;left:-19px;height:38px;top:-19px;border-width:2px}
 .mk.door i{transform:none;width:28px;height:28px;left:-14px;top:-14px}
-.mk.on{opacity:.62}.mk.hot{opacity:1}
+.mk.on{opacity:.62}
+.mk.go i{transform:scale(var(--k,1)) scaleY(.42);border-width:2.5px;background:rgba(255,246,222,.10)}.mk.door i{transform:scale(var(--k,1));border-radius:50% 50% 12% 12%}
+.mk b{position:absolute;top:22px;left:0;transform:translateX(-50%);white-space:nowrap;font:400 .92rem/1.2 Georgia,"Noto Serif",serif;color:#fff6de;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 14px rgba(0,0,0,.6);opacity:0;transition:opacity .35s}
+.ways .mk.go{opacity:.5}.ways .mk.go.on{opacity:.8}.ways .mk.go.near{opacity:.95}.mk.near b,.mk.go:focus-visible b{opacity:1}
+.turn{position:fixed;top:50%;margin-top:-32px;height:64px;min-width:56px;display:flex;align-items:center;gap:2px;opacity:0;pointer-events:none;transition:opacity .4s;z-index:4;color:#fff6de;font-size:.86rem;text-shadow:0 0 6px #000,0 1px 3px #000}
+.turn svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #000)}
+#way-l{left:calc(4px + env(safe-area-inset-left))}#way-r{right:calc(4px + env(safe-area-inset-right));flex-direction:row-reverse}
+.turn.on{opacity:.72;pointer-events:auto}.turn span{max-width:7.5em;line-height:1.15;text-align:left}#way-r span{text-align:right}.work .turn{display:none}
 #say{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;max-width:min(34em,74vw);padding:.5em 1.1em;text-align:center;background:rgba(10,15,16,.72);border-radius:3px;opacity:0;transition:opacity .4s;pointer-events:none;font-size:1rem;text-wrap:balance;z-index:6}
 #say.on{opacity:1}
 #bar{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px;z-index:5}
