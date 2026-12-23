@@ -30,7 +30,7 @@ vec3 scene(sampler2D pano, sampler2D aux, vec3 E, vec4 W, vec3 sun, vec3 d){
   float lap=sin(time*.9+P.x*.35+P.y*.22)*.035*W.y;
   float under=smoothstep(-.03,.05,(L+lap)-sz);
   if(under<=0.) return dry;
-  vec3 n=normalize(vec3(-g*.17,1.));
+  vec3 n=normalize(vec3(-g*.15,1.));
   float depth=max(0.,L-sz)/max(.06,-d.z);
   vec2 ruv=uv+g*vec2(.0035,.006)*min(1.,depth*.5); vec3 below=lin(textureLod(pano,ruv,0.).rgb);
   vec3 deep=mix(vec3(.010,.075,.085),vec3(.020,.050,.075),1.-W.z)*mix(.35,1.,W.z);
@@ -53,18 +53,19 @@ void main(){
   if(mixAB<.999) c+=scene(pa,da,ea,wa,sunA,d)*(1.-mixAB);
   if(mixAB>.001) c+=scene(pb,db,eb,wb,sunB,d)*mixAB;
   float v=dot(q,q); c*=1.-.16*v;
-  c=pow(c,vec3(1./2.2)); c+=(hash(q*917.+fract(time))-.5)*.012;
+  c=pow(c,vec3(1./2.2)); c+=(hash(q*917.+fract(time))-.5)*.008;
   o=vec4(c,1.);
 }`;
 
+function pixels(im, w, patches) { const h = Math.round(w * im.height / im.width), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = patches.length > 0 || im.width > 2100; x.drawImage(im, 0, 0, w, h); for (const [p, s] of patches) x.drawImage(p, s.x * w, s.y * h, p.width * w / im.width, p.height * w / im.width); return x.getImageData(0, 0, w, h); }
 export class Viewer {
   constructor(canvas) {
     this.c = canvas; const gl = this.gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance', alpha: false });
-    if (!gl) throw new Error('This game needs WebGL 2.');
+    if (!gl) { this.soft = canvas.getContext('2d'); if (!this.soft) throw new Error('This browser cannot draw the island.'); }
     this.yaw = 0; this.pitch = 0; this.vy = 0; this.vp = 0; this.zoom = 1; this.tide = 4; this.tideGoal = 4; this.wind = 1; this.windGoal = 1;
     this.cache = new Map(); this.fade = null; this.a = null; this.b = null; this.time = 0; this.scale = 1; this.onframe = null; this.url = u => u;
-    this.setup(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.dead = true; });
-    canvas.addEventListener('webglcontextrestored', () => { this.dead = false; this.cache.clear(); this.setup(); this.onrestore?.(); });
+    if (gl) this.setup(); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.dead = true; });
+    canvas.addEventListener('webglcontextrestored', () => { this.dead = false; this.cache.clear(); if (gl) this.setup(); this.onrestore?.(); });
     this.input(); this.last = performance.now(); requestAnimationFrame(t => this.loop(t));
   }
   setup() {
@@ -87,6 +88,7 @@ export class Viewer {
     if (this.cache.has(spec.key)) return this.cache.get(spec.key);
     const job = (async () => {
       const [im, d, ...ps] = await Promise.all([Viewer.img(this.url(spec.src + '.webp')), spec.water ? Viewer.img(this.url(spec.src + '.d.webp')) : null, ...(spec.patches || []).map(p => Viewer.img(this.url(p.src)))]);
+      if (this.soft) { const out = { ...spec, w: im.width, h: im.height, t: pixels(im, 1536, ps.map((p, i) => [p, spec.patches[i]])), d: d ? pixels(d, 1536, []) : null }; return out; }
       const gl = this.gl, t = this.tex(im), out = { ...spec, w: im.width, h: im.height, t, d: d ? this.tex(d) : null };
       gl.bindTexture(gl.TEXTURE_2D, t); ps.forEach((p, i) => gl.texSubImage2D(gl.TEXTURE_2D, 0, Math.round(spec.patches[i].x * im.width), Math.round(spec.patches[i].y * im.height), gl.RGBA, gl.UNSIGNED_BYTE, p));
       im.close(); d?.close(); ps.forEach(p => p.close()); return out;
@@ -94,7 +96,7 @@ export class Viewer {
     this.cache.set(spec.key, job); job.catch(() => this.cache.delete(spec.key));
     // keep a handful of places in memory
     const drop = [...this.cache.keys()].slice(0, Math.max(0, this.cache.size - 6)).filter(k => k !== spec.key && k !== this.a?.key && k !== this.b?.key);
-    for (const k of drop) { const j = this.cache.get(k); this.cache.delete(k); j.then(o => { if (o === this.a || o === this.b) return; this.gl.deleteTexture(o.t); if (o.d) this.gl.deleteTexture(o.d); }).catch(() => {}); }
+    for (const k of drop) { const j = this.cache.get(k); this.cache.delete(k); j.then(o => { if (this.soft || o === this.a || o === this.b) return; this.gl.deleteTexture(o.t); if (o.d) this.gl.deleteTexture(o.d); }).catch(() => {}); }
     return job;
   }
   async show(spec, { ms = 900, yaw, pitch, push = 0 } = {}) {
@@ -124,6 +126,21 @@ export class Viewer {
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); this.zoom = Math.min(2.6, Math.max(.85, this.zoom * Math.exp(-e.deltaY * .001))); }, { passive: false });
   }
+  endFade() { const f = this.fade; this.zoom = f.push ? 1 : f.z0; this.a = this.b; this.b = null; this.fade = null; if (f.yaw != null) { this.yaw = f.yaw; this.vy = 0; } if (f.pitch != null) this.pitch = f.pitch; f.done(); }
+  // A plain version for browsers without WebGL 2: small, slow, and without waves, but playable.
+  drawSoft(e) {
+    const S = e > .5 && this.b ? this.b : this.a, W = 420, H = Math.max(80, Math.round(W * this.c.clientHeight / Math.max(1, this.c.clientWidth))), sig = [S.key, this.yaw.toFixed(3), this.pitch.toFixed(3), this.zoom.toFixed(3), this.tide.toFixed(2), H].join(); if (sig === this.sig) return; this.sig = sig;
+    if (this.c.width !== W || this.c.height !== H) { this.c.width = W; this.c.height = H; }
+    const o = this.out?.width === W && this.out.height === H ? this.out : this.out = this.soft.createImageData(W, H), { f, r, u } = this.basis(), [tx, ty] = this.tan(), T = S.t, w = T.width, h = T.height, D = S.water && S.d ? S.d.data : null, L = this.tide, E = S.eye;
+    const at = (x, y, z) => { const a = .5 + Math.atan2(x, y) / 6.2831853, b = .5 - Math.asin(z) / 2 / LAT; return (Math.min(h - 1, Math.max(0, b * h | 0)) * w + Math.min(w - 1, a * w | 0)) * 4; };
+    for (let j = 0, k = 0; j < H; j++) for (let i = 0; i < W; i++, k += 4) {
+      const a = ((i + .5) / W * 2 - 1) * tx, b = (1 - (j + .5) / H * 2) * ty; let x = r[0] * a + u[0] * b + f[0], y = r[1] * a + u[1] * b + f[1], z = u[2] * b + f[2]; const n = Math.hypot(x, y, z); x /= n; y /= n; z /= n;
+      const p = at(x, y, z); let R = T.data[p], G = T.data[p + 1], B = T.data[p + 2];
+      if (D && z < 0) { const sz = D[p] / 255 * 16 - 8; if (sz < L) { const q = Math.exp(-(L - sz) / Math.max(.06, -z) * .3), F = .03 + .97 * (1 + z) ** 5, m = at(x, y, -z + .01), lt = S.light ?? 1; R = (R * q * .8 + 14 * lt * (1 - q)) * (1 - F) + T.data[m] * F; G = (G * q + 66 * lt * (1 - q)) * (1 - F) + T.data[m + 1] * F; B = (B * q + 72 * lt * (1 - q)) * (1 - F) + T.data[m + 2] * F; } }
+      o.data[k] = R; o.data[k + 1] = G; o.data[k + 2] = B; o.data[k + 3] = 255;
+    }
+    this.soft.putImageData(o, 0, 0); void E;
+  }
   loop(now) {
     requestAnimationFrame(t => this.loop(t)); if (this.dead || !this.a || this.paused || document.hidden) { this.last = now; return; }
     const raw = (now - this.last) / 1000, dt = Math.min(.05, raw); this.last = now; this.time += dt;
@@ -133,12 +150,13 @@ export class Viewer {
     this.pitch = Math.max(-.72, Math.min(.72, this.pitch));
     const slew = (a, b, s) => Math.abs(b - a) < s ? b : a + Math.sign(b - a) * s;
     this.tide = slew(this.tide, this.tideGoal, dt * (this.tideSpeed ?? .9)); this.wind += (this.windGoal - this.wind) * Math.min(1, dt * .8);
+    if (this.soft) { const e = this.fade ? Math.min(1, (now - this.fade.t0) / this.fade.ms) : 0; if (e >= 1) this.endFade(); this.drawSoft(e); this.onframe?.(dt); return; }
     const gl = this.gl, c = this.c, dpr = Math.min(devicePixelRatio || 1, 2) * this.scale, W = Math.max(2, Math.round(c.clientWidth * dpr)), H = Math.max(2, Math.round(c.clientHeight * dpr));
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } gl.viewport(0, 0, W, H);
     let mix = 0, zoom = this.zoom;
     if (this.fade) {
       const f = this.fade, k = Math.min(1, (now - f.t0) / f.ms), e = k * k * (3 - 2 * k); mix = e; if (f.push) this.zoom = f.z0 * (1 + f.push * Math.sin(Math.min(1, k * 1.0) * Math.PI) * .5);
-      if (k >= 1) { this.zoom = f.push ? 1 : f.z0; this.a = this.b; this.b = null; this.fade = null; mix = 0; if (f.yaw != null) { this.yaw = f.yaw; this.vy = 0; } if (f.pitch != null) this.pitch = f.pitch; f.done(); }
+      if (k >= 1) { mix = 0; this.endFade(); }
     }
     const { f, r, u } = this.basis(), [tx, ty] = this.tan(), A = this.a, B = this.b || A, U = this.u; void zoom;
     gl.uniformMatrix3fv(U.cam, false, [...r, ...u, ...f]); gl.uniform2f(U.tf, tx, ty); gl.uniform1f(U.time, this.time % 1000); gl.uniform1f(U.mixAB, mix); gl.uniform1f(U.sharp, .55); gl.uniform2f(U.px, 1 / A.w, 1 / A.h);
