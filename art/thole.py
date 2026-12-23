@@ -399,7 +399,7 @@ def wall_arch(w, h, d, openings, loc, mat, rot=(0, 0, 0), bev=.03, name='wall'):
 
 def voussoirs(w, h, d, loc, mat, rot=(0, 0, 0), t=.32, n=11, name='vous'):
     """ring of arch stones around an opening"""
-    r = w / 2; s = h - r; M = Matrix.Translation(loc) @ Matrix.Rotation(rot[2], 4, 'Z')
+    r = w / 2 - .014; s = h - w / 2; M = Matrix.Translation(loc) @ Matrix.Rotation(rot[2], 4, 'Z')
     for i in range(n):
         a0, a1 = math.pi * i / n + .008, math.pi * (i + 1) / n - .008; k = t * (1.25 if i == n // 2 else 1)
         pts = [(r * math.cos(a0), s + r * math.sin(a0)), ((r + k) * math.cos(a0), s + (r + k) * math.sin(a0)), ((r + k) * math.cos(a1), s + (r + k) * math.sin(a1)), (r * math.cos(a1), s + r * math.sin(a1))]

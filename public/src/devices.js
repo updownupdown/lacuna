@@ -66,7 +66,7 @@ export function openDevice(key, ctx) {
       if (w === 'same') return;
       busy = true; base('lever_' + pic()); A.grind(1.2, .32, 150); A.bell(w !== 'low', 1.0, .5); if (w === 'slack') { /* nothing is struck */ } saved(); later(close, 1300); setTimeout(() => ctx.tide(w), 700);
     };
-    hit(R.up, () => work('up'), 'Upper notch', .03); hit(R.mid, () => work('mid'), 'Middle notch', .03); hit(R.down, () => work('down'), 'Lower notch', .03);
+    hit([.44, 0, .72, .37], () => work('up'), 'Upper notch'); hit([.44, .37, .72, .63], () => work('mid'), 'Middle notch'); hit([.44, .63, .72, 1], () => work('down'), 'Lower notch');
     if (!S.flags.fitted) hit([.2, .2, .6, .8], () => work('up'), 'Socket');
   }
   if (key === 'reading' || key === 'creed') {

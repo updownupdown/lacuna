@@ -32,7 +32,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .nudge svg{width:30px;height:30px;fill:none;stroke:var(--bone);stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 1px 3px #000)}
 .act{position:absolute;padding:.55em 1.2em;min-height:46px;background:rgba(10,15,16,.66);border:1px solid rgba(233,223,200,.35);border-radius:3px}
 .act:active{background:rgba(60,45,20,.8)}
-.item{position:absolute;transition:left .28s,top .28s,width .28s;pointer-events:none;filter:drop-shadow(0 .5vw .5vw rgba(0,0,0,.4))}
+.item{position:absolute;transition:left .28s,top .28s,width .28s;touch-action:none;filter:drop-shadow(0 .5vw .5vw rgba(0,0,0,.4))}
 .sel{box-shadow:0 0 0 2px rgba(224,178,92,.9),0 0 22px rgba(224,178,92,.4);border-radius:6px}
 .hand{position:absolute;transform-origin:50% 100%;pointer-events:none;filter:drop-shadow(0 .4vw .35vw rgba(0,0,0,.5))}
 /* paper */
