@@ -88,7 +88,7 @@ def window_light(loc, look, w, h, power, col=(.82, .92, 1)):
 def goods_geo(kind, loc, tag=True, s=1.0):
     x, y, z = loc; T0 = Matrix.Translation(loc) @ Matrix.Scale(s, 4); before = set(bpy.data.objects)
     if kind == 'pebble': 
-        o = lathe([(0, 0), (.055, .008), (.075, .035), (.055, .066), (0, .075)], (0, 0, 0), stone((.33, .34, .36), None, tide=False, dirt=0), 32); th = .07; tr = .07
+        o = lathe([(0, 0), (.055, .008), (.075, .035), (.055, .066), (0, .075)], (0, 0, 0), stone((.33, .34, .36), None, tide=False, dirt=0), 32); th = .07; tr = .086
     elif kind == 'jar': lathe([(0, 0), (.07, 0), (.075, .02), (.105, .1), (.095, .17), (.055, .21), (.05, .235), (.066, .25)], (0, 0, 0), plaster((.52, .27, .15)), 40); cyl(.052, .03, (0, 0, .24), wood()); tr = .1; th = .12
     elif kind == 'sack': 
         o = lathe([(0, 0), (.12, .01), (.155, .07), (.15, .15), (.10, .235), (.045, .27), (.05, .29), (.085, .33)], (0, 0, 0), cloth((.52, .42, .27)), 40); tube([(.05 * math.cos(a), .05 * math.sin(a), .272) for a in np.linspace(0, 6.3, 20)], .009, cloth((.25, .17, .1))); tr = .15; th = .1
@@ -116,8 +116,8 @@ def goods_geo(kind, loc, tag=True, s=1.0):
         for sg in (-1, 1): prism([(-.03, 0), (.03, 0), (0, .075)], .03, (sg * .155, 0, .105), i_, (0, sg * .5, 0), .004)
         tr = .1; th = 0
     if tag and kind not in ('fish', 'anchor'):
-        k = f'tag_{kind}'; wd = .15 if kind != 'crate' else .23
-        G.carved(G.from_inscr(k, 70), wd, (0, -tr - .012, th - .045), (-.12, 0, 0), base=(.70, .62, .48), depth=.0035, thick=.008, edge=.003, ink=(.06, .05, .05))
+        k = f'tag_{kind}'; wd = {'pebble': .115, 'crate': .23}.get(kind, .15)
+        G.carved(G.from_inscr(k, 70), wd, (0, -tr - .012, th - (.045 if kind != 'pebble' else .068)), (-.12, 0, 0), base=(.70, .62, .48), depth=.003, thick=.008, edge=.003, ink=(.06, .05, .05))
     for o in set(bpy.data.objects) - before: o.matrix_basis = T0 @ o.matrix_basis
 
 def weight_geo(k, loc, s=1.0):

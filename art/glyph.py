@@ -20,7 +20,7 @@ class Slab:
         s.hol = Image.new('L', s.im.size, 0); s.hd = ImageDraw.Draw(s.hol); s.rnd = random.Random(seed)
     def P(s, x, y): return (x * s.k * 2, (s.h - y) * s.k * 2)
     def line(s, a, b, t=.11):
-        r = t * s.k; pa, pb = s.P(*a), s.P(*b); s.d.line([pa, pb], fill=255, width=int(2 * r))
+        r = t * s.k * 1.7; pa, pb = s.P(*a), s.P(*b); s.d.line([pa, pb], fill=255, width=int(2 * r))
         for p in (pa, pb): s.d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=255)
     def arc(s, c, r, a0, a1, t=.11):
         n = max(10, int(abs(a1 - a0) / 6)); pts = [(c[0] + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), c[1] + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
@@ -71,7 +71,7 @@ def carved(slab, width, loc, rot=(0, 0, 0), base=(.60, .53, .42), depth=.02, thi
     if thick:
         bk = T.box((width - .002, thick, hgt), (0, 0, 0), T.stone(base, None, tide=tide) if not metal else T.bronze(), (0, 0, 0), .01)
         from mathutils import Matrix, Vector, Euler
-        M = Matrix.Translation(loc) @ Euler(rot).to_matrix().to_4x4(); bk.location = M @ Vector((0, thick / 2 + edge * .9, 0)); bk.rotation_euler = rot
+        M = Matrix.Translation(loc) @ Euler(rot).to_matrix().to_4x4(); bk.location = M @ Vector((0, thick / 2 + max(edge * .9, depth * (1.4 if not h.any() else 3.6)), 0)); bk.rotation_euler = rot
     return o
 
 def tablet_mat(base, ink, tide=False, metal=False):

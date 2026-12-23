@@ -1,0 +1,21 @@
+// Given only when the player asks, one step at a time. SPOILERS.
+const H = [
+  ['chest', s => !s.flags.chest, ['The chest in the counting house wants two weights, one row for each. It shows you whose.',
+    'Every tag says how its goods are weighed: which of the three weights are used, smallest first, and on which side. Balance the goods that have tags and compare.',
+    'One thing is heavier than all three weights together, so let some tagged goods help on the other pan. Its row needs a fourth mark. See what the crate’s tag does with its fourth, and how much bigger each weight is than the last.']],
+  ['engine', s => s.tide === 'high' && !s.flags.sawlow, ['The crank fits the engine under the green dome on the quay.', 'Move the lever to the mark that hangs below its line.']],
+  ['reading', s => !s.flags.reading, ['The schoolroom at the end of the drowned street has a locked inner door. The three pictures above it are the three words it wants.',
+    'A sign can stand above its line, hang below it, or go across. The teacher’s wall shows what going across does to the shape and to the meaning.',
+    'You will not find all three words written anywhere. Take the sign you know, and join its two halves.']],
+  ['boat', s => !s.flags.foundry && s.tanks[0] !== 7, ['Behind the low door below the headland, a boat waits in a shaft. The mark beside the doorway says how high it has to float.',
+    'Water runs until one place is empty or the other is full. The numbers on the two tanks and the shaft tell you how much each can hold.', 'It takes seven pours, and the first is from the short tank into the shaft.']],
+  ['drum', s => !s.flags.foundry, ['The picture over the founder’s door is a sum. The door wants the answer, rung.',
+    'The counting house wall has the founder’s account: what was given and what was taken back. The first two rows show how the third column is worked out.', 'Above the line rings high, below rings low, smallest place first. Where the number has a gap, let the beat pass.']],
+  ['clock', s => !s.flags.warden, ['The number over the Warden’s door is a day. The clock has a hand for the flood and a hand for the ebb.',
+    'The tide table in the reading room stops too soon, but each day moves on by the same step.', 'After the last hour of the clock comes the first. Watch the ebb column where it runs out of hours.']],
+  ['lead', s => !s.flags.plug, ['The tide engine has three notches. One has been filled in.', 'The man who poured the lead kept the tool that takes it out. His bench is behind the founder’s door.']],
+  ['slack', s => s.tide !== 'slack' && !s.flags.mouth, ['The doorstep of the great door is too deep at flood and too high at ebb.', 'Put the engine’s lever where nobody has been able to put it for years.']],
+  ['creed', s => !s.flags.mouth, ['The creed has three lines, and every copy has lost the third.', 'Read the first two lines downwards as well as across. What would each column’s third word be?', 'Two of the words you have seen elsewhere. The first you have not, but look back across the still water at the door itself.']],
+  ['song', s => !s.flags.gate, ['The Warden’s journal says how the gate was rung when it failed, and what it wants instead.', 'Two floods and two ebbs in eight beats leaves four beats over.', 'Between each stroke, let one beat pass in silence.']],
+];
+export function hint(s) { const h = H.find(x => x[1](s)); return h ? { key: h[0], steps: h[2] } : null; }

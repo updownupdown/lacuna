@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as G from '../public/src/game.js';
 import * as L from '../public/src/logic.js';
+import { hint } from '../public/src/hints.js';
 import { PAPERS } from '../public/src/papers.js';
 const ins = JSON.parse(readFileSync(new URL('../public/src/inscriptions.json', import.meta.url)));
 
@@ -23,7 +24,7 @@ const at = (s, to, dev) => { assert(walk(s, to), `cannot reach ${to} from ${s.no
 const reach = s => { const seen = new Set([s.node]), q = [s.node]; while (q.length) for (const p of G.NODES[q.shift()].spots) if (p.kind === 'go' && (!p.if || p.if(s)) && !seen.has(p.to)) { seen.add(p.to); q.push(p.to); } return seen; };
 
 function play(order) {
-  const s = G.fresh(); touch(s);
+  const s = G.fresh(); touch(s); assert.equal(hint(s).key, 'chest');
   assert.equal(G.lever(s, 'down'), 'nocrank'); assert(!reach(s).has('street') && !reach(s).has('foundry') && !reach(s).has('study') && !reach(s).has('threshold'));
   // everything needed for the first lock is reachable before it opens
   at(s, 'counting', 'scale'); G.weigh(s, 'fish', 'l'); G.weigh(s, 'small', 'r'); G.weigh(s, 'large', 'r'); assert.equal(G.tilt(s), 1); G.weigh(s, 'medium', 'l'); assert.equal(G.tilt(s), 0);
@@ -41,7 +42,7 @@ function play(order) {
   assert(!s.glyphs.includes('water.mid') && !s.glyphs.includes('boat.mid') && !s.glyphs.includes('door.mid'));
   at(s, 'terrace', 'lever'); if (s.tide === 'low') G.lever(s, 'up'); assert(!G.canGo(s, 'threshold')); assert.equal(G.lever(s, 'mid'), 'cleared'); assert.equal(G.lever(s, 'mid'), 'slack');
   at(s, 'threshold', 'creed'); L.CREED.forEach(([a, b], i) => { r = G.stone(s, 'creed', i, a, b); }); assert.equal(r, 'solved');
-  at(s, 'gateroom', 'drum8'); assert.equal(G.crank(s, 'drum8'), 'no'); s.drum8 = [...L.SONG]; assert.equal(G.crank(s, 'drum8'), 'solved'); at(s, 'ending'); assert(s.papers.includes('last')); return s;
+  at(s, 'gateroom', 'drum8'); assert.equal(G.crank(s, 'drum8'), 'no'); s.drum8 = [...L.SONG]; assert.equal(G.crank(s, 'drum8'), 'solved'); at(s, 'ending'); assert.equal(hint(s), null); assert(s.papers.includes('last')); return s;
 }
 for (const o of [['school', 'boat', 'warden'], ['boat', 'school', 'warden'], ['school', 'warden', 'boat']]) play(o);
 

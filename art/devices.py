@@ -34,12 +34,12 @@ def d_scale():
     s = bpy.context.scene; s.render.film_transparent = True
     for o in list(bpy.data.objects):
         if o.type == 'MESH' : o.visible_camera = False
-    items = ['small', 'medium', 'large', 'pebble', 'jar', 'sack', 'crate', 'fish', 'anchor']; xs = [-1.0, -.82, -.60, -.36, -.12, .16, .50, .82, 1.06]
+    items = ['small', 'medium', 'large', 'pebble', 'jar', 'sack', 'crate', 'fish', 'anchor']; xs = [-1.06, -.90, -.69, -.46, -.23, .06, .41, .79, 1.10]
     RECT['home'] = [px((x * .93, -.62, 0)) for x in xs]
     d0 = (Vector((0, -.62, 0)) - s.camera.location).length; d1 = (Vector(pans[0]) - s.camera.location).length; RECT['panscale'] = round(d0 / d1, 4)
     for k in items:
         with Part() as p: (weight_geo(k, (0, -.62, 0), 1.15) if k in L_W else goods_geo(k, (0, -.62, 0), True, .86))
-        rect('it_' + k, [(x, -.62 + y, z) for x in (-.21, .21) for y in (0,) for z in (-.02, .44)]); go('item_' + k, RECT['it_' + k]); RECT['an_' + k] = px((0, -.62, 0)); wipe(p.o)
+        rect('it_' + k, [(x, -.62 + y, z) for x in (-.21, .21) for y in (0,) for z in (-.075, .44)]); go('item_' + k, RECT['it_' + k]); RECT['an_' + k] = px((0, -.62, 0)); wipe(p.o)
     save('scale')
 L_W = ('small', 'medium', 'large')
 

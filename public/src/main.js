@@ -4,6 +4,7 @@ import * as A from './audio.js';
 import { loadDrawings, inscription, rubbing, symbol } from './draw.js';
 import { loadRects, openDevice, hasDevice } from './devices.js';
 import { PAPERS } from './papers.js';
+import { hint } from './hints.js';
 const $ = q => document.querySelector(q), SAVE = 'lacuna.v1', SET = 'lacuna.settings';
 const el = (t, c, p, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; p?.append(e); return e; };
 let S, V, meta, playing = false, busy = false, device = null, sheet = null;
@@ -54,7 +55,7 @@ async function finale() { busy = true; await wait(600); A.rush(7, true); await V
 let mk = [];
 function clearMarks() { $('#marks').textContent = ''; mk = []; }
 const DEV = { scale: 'The balance', chest: 'The chest', lever: 'The tide engine', hours: 'The hour dial', clock: 'The clock', tanks: 'The tanks', reading: 'Three rings', creed: 'Three rings', drum5: 'The small drum', drum8: 'The great drum' };
-const label = p => p.kind === 'go' ? 'Go to ' + G.NODES[p.to].name.replace(/^The/, 'the') : p.kind === 'rub' ? 'Take a rubbing' : p.kind === 'dev' ? DEV[p.key] : p.kind === 'read' ? 'Read ' + PAPERS[p.key].title.replace(/^A/, 'a').replace(/^The/, 'the') : p.kind === 'take' ? 'Take the tool' : 'Look closer';
+const label = p => p.kind === 'go' ? 'Go to ' + G.NODES[p.to].name.replace(/^[TBI]/, c => c.toLowerCase()) : p.kind === 'rub' ? 'Take a rubbing' : p.kind === 'dev' ? DEV[p.key] : p.kind === 'read' ? 'Read ' + PAPERS[p.key].title.replace(/^A/, 'a').replace(/^The/, 'the') : p.kind === 'take' ? 'Take the tool' : 'Look closer';
 function layMarks() { clearMarks(); for (const p of G.spots(S)) { const e = el('button', 'mk' + (p.kind === 'go' ? p.door ? ' go door' : ' go' : '')); el('i', '', e); e.setAttribute('aria-label', label(p)); e.onclick = () => { if (!busy && !device && !sheet) { A.wake(); act(p); } }; e.onfocus = () => { if (e.matches(':focus-visible')) { V.yaw = yawTo(V.a.eye, p.at); V.vy = 0; marks(true); } }; $('#marks').append(e); mk.push({ e, p }); } }
 let markT; function marks(on) { clearTimeout(markT); for (const m of mk) m.e.classList.toggle('on', on); if (on) markT = setTimeout(() => marks(false), 2600); }
 function frame() {
@@ -71,7 +72,7 @@ function act(p) {
   if (p.kind === 'rub') { const first = !S.rub.includes(p.key); G.rub(S, p.key, inscription(p.key)); save(); A.charcoal(); showRubbing(p.key); if (first) $('#b-book').classList.add('new'); return; }
   if (p.kind === 'read') { G.read(S, p.key); save(); A.page(); return showPaper(p.key); }
   if (p.kind === 'take') { G.take(S, p.key); save(); A.clink(); say('A founder’s drift and hammer. Small, heavy, made for one job.'); return refresh(); }
-  if (p.kind === 'dev') { if (!hasDevice(p.key)) return say('This is still being built.'); V.paused = true; $('#bar').hidden = false; device = openDevice(p.key, { state: S, save, say, refresh, tide, finale, closed() { device = null; V.paused = false; } }); }
+  if (p.kind === 'dev') { if (!hasDevice(p.key)) return say('This is still being built.'); V.paused = true; if (p.key === 'scale' && !S.rub.includes('tags')) { G.rub(S, 'tags', inscription('tags')); save(); $('#b-book').classList.add('new'); } device = openDevice(p.key, { state: S, save, say, refresh, tide, finale, closed() { device = null; V.paused = false; } }); }
 }
 
 // ---- paper
@@ -95,8 +96,14 @@ function menu() {
   if ('DeviceOrientationEvent' in window && matchMedia('(pointer:coarse)').matches) { r = el('label', 'row', d, 'Look by tilting the phone'); const c = el('input', '', r); c.type = 'checkbox'; c.checked = settings.tilt; c.onchange = async () => { settings.tilt = c.checked; if (c.checked && DeviceOrientationEvent.requestPermission) { try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') { c.checked = settings.tilt = false; } } catch { c.checked = settings.tilt = false; } } gyro = null; keep(); }; }
   if (document.documentElement.requestFullscreen) { r = el('button', 'row', d, document.fullscreenElement ? 'Leave full screen' : 'Full screen'); r.onclick = () => { document.fullscreenElement ? document.exitFullscreen() : full(); closeSheet(); }; }
   r = el('button', 'row', d, 'Show what can be touched'); r.onclick = () => { closeSheet(); marks(true); };
+  if (playing) { r = el('button', 'row', d, 'Ask for a nudge'); r.onclick = () => nudge(); }
   r = el('button', 'row', d, 'Start again'); r.onclick = () => { if (r.dataset.sure) { localStorage.removeItem(SAVE); location.reload(); } else { r.dataset.sure = 1; r.textContent = 'Tap again to lose this journey'; } };
   openSheet(d);
+}
+function nudge(n) {
+  const h = hint(S), d = el('article', 'paper letter'); if (!h) { el('p', '', d, 'There is nothing left to solve.'); return openSheet(d); }
+  S.asked ??= {}; n ??= Math.max(1, S.asked[h.key] || 1); S.asked[h.key] = Math.max(n, S.asked[h.key] || 0); save();
+  for (const t of h.steps.slice(0, n)) el('p', '', d, t); const g = el('div', 'pg', d); el('span', '', g, `${n} of ${h.steps.length}`); if (n < h.steps.length) { const b = el('button', '', g, 'Tell me more'); b.onclick = () => { A.page(); nudge(n + 1); }; } openSheet(d);
 }
 const full = () => document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
 
