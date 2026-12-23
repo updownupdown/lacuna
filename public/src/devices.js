@@ -100,7 +100,7 @@ export function openDevice(key, ctx) {
     st.addEventListener('pointermove', move);
     const up = () => { if (!g) return; const { i, h } = g; g = null; if (key === 'hours') { S.hour = h; saved(); return; } const c = [...S.clock]; c[i] = h; const w = G.hands(S, ...c); saved(); if (w === 'solved') { A.open(); ctx.refresh(); ctx.say('Bolts slide back inside the door.'); later(close, 2000); } };
     st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-    if (key === 'hours') { let busy = false; const b = el('button', 'act', st); b.textContent = 'Pull the cord'; Object.assign(b.style, { right: '3%', bottom: '5%' }); b.onclick = () => { if (busy) return; busy = true; setTimeout(() => busy = false, A.song(L.digits(S.hour, 3), .8) + 300); }; }
+    if (key === 'hours') { let busy = false; const b = el('button', 'act', st); b.textContent = 'Pull the cord'; Object.assign(b.style, { right: '3%', bottom: '5%' }); b.onclick = () => { if (busy) return; busy = true; const ms = A.song(L.digits(S.hour, 3), .8); setTimeout(() => busy = false, ms + 300); if (G.cord(S) === 'solved') { saved(); later(() => { A.open(); ctx.refresh(); ctx.say('Nothing rings. Then something under the floor answers.'); }, ms + 900); later(close, ms + 3600); } }; }
   }
   if (key === 'tanks') {
     base('tanks_0'); preload([...Array(14)].map((_, i) => `${D}tanks_${i}.webp${Q}`)); const n = ['A', 'B', 'C'], full = [0, 0, 1, 1], sets = n.map(k => slot(R[k], full)), show = () => sets.forEach((f, i) => f(`tanks_${S.tanks[i]}`)); show();

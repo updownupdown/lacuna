@@ -17,5 +17,6 @@ const H = [
   ['slack', s => s.tide !== 'slack' && !s.flags.mouth, ['The doorstep of the great door is too deep at flood and too high at ebb.', 'Put the engine’s lever where nobody has been able to put it for years.']],
   ['creed', s => !s.flags.mouth, ['The creed has three lines, and every copy has lost the third.', 'Read the first two lines downwards as well as across. What would each column’s third word be?', 'Two of the words you have seen elsewhere. The first you have not, but look back across the still water at the door itself.']],
   ['song', s => !s.flags.gate, ['The Warden’s journal says how the gate was rung when it failed, and what it wants instead.', 'Two floods and two ebbs in eight beats leaves four beats over.', 'Between each stroke, let one beat pass in silence.']],
+  ['under', s => !s.flags.hatch, ['There is more to find, though nothing that you need.', 'Brannoch’s notebook speaks of an hour the ringers never struck, and the Warden’s journal of something under the bell tower.', 'Turn the belfry dial to the place where its mark was hacked away, and pull the cord as they did.']],
 ];
 export function hint(s) { const h = H.find(x => x[1](s)); return h ? { key: h[0], steps: h[2] } : null; }

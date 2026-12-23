@@ -153,7 +153,7 @@ def tide_mask(q, top=4.0):
     p = q.pos(); z = q.sep(p)[2]
     if INDOORS: top = -50
     w = q.noise(.9, 5, .6, p)
-    zz = q.math('ADD', z, q.math('MULTIPLY', q.math('SUBTRACT', w, .5), 1.1))
+    zz = q.math('ADD', z, q.math('MULTIPLY', q.math('SUBTRACT', w, .5), 1.6))
     return q.math('MULTIPLY', q.math('SUBTRACT', top + .25, zz), 2.2, clamp=True), z, p
 
 @cached
@@ -172,7 +172,7 @@ def stone(base=(.56, .49, .39), brick=(1.1, .46), joint=.012, tide=True, rough=.
         sc = q.add('VectorMath', operation='SCALE'); sc.inputs[3].default_value = .05; q.l.new(nw.outputs[1], sc.inputs[0]); q.l.new(sc.outputs[0], wob.inputs[1])
         b = q.add('TexBrick'); b.inputs['Scale'].default_value = 1; b.inputs['Brick Width'].default_value = brick[0]; b.inputs['Row Height'].default_value = brick[1]
         b.inputs['Mortar Size'].default_value = joint; b.inputs['Mortar Smooth'].default_value = .5; b.offset = .5; b.squash = 1.25; b.squash_frequency = 3
-        b.inputs['Color1'].default_value = (.72, .72, .72, 1); b.inputs['Color2'].default_value = (1.12, 1.08, 1.02, 1); b.inputs['Mortar'].default_value = (.35, .33, .3, 1)
+        b.inputs['Color1'].default_value = (.60, .59, .58, 1); b.inputs['Color2'].default_value = (1.16, 1.08, .97, 1); b.inputs['Mortar'].default_value = (.35, .33, .3, 1)
         q.l.new(wob.outputs[0], b.inputs['Vector'])
         col = q.mix(.85, col, b.outputs[0], 'MULTIPLY')
         h = q.math('SUBTRACT', h, q.math('MULTIPLY', b.outputs[1], .75))
@@ -185,6 +185,7 @@ def stone(base=(.56, .49, .39), brick=(1.1, .46), joint=.012, tide=True, rough=.
     r = rough
     if tide:
         m, z, _ = tide_mask(q)
+        salt = q.math('MULTIPLY', q.math('SUBTRACT', 1, q.math('MULTIPLY', q.math('ABSOLUTE', q.math('SUBTRACT', z, 4.62)), 2.3), clamp=True), q.ramp(q.noise(8, 7, .72, p), [(.40, (0, 0, 0)), (.62, (1, 1, 1))])); col = q.mix(q.math('MULTIPLY', salt, 0 if INDOORS else .62), col, (.70, .67, .60))
         weed = q.ramp(q.noise(7, 8, .7, p), [(.3, (.028, .034, .018)), (.55, (.075, .082, .036)), (.75, (.17, .15, .085))])
         barn = q.ramp(q.noise(34, 3, .6, p), [(.56, (0, 0, 0)), (.62, (1, 1, 1))])
         weed = q.mix(q.math('MULTIPLY', barn, .5), weed, (.50, .48, .42))
@@ -196,7 +197,7 @@ def stone(base=(.56, .49, .39), brick=(1.1, .46), joint=.012, tide=True, rough=.
     return q.out(col, r, q.bump(h, bumpy, .07))
 
 @cached
-def rock(tide=True, base=(.50, .44, .36)):
+def rock(tide=True, base=(.47, .395, .30)):
     q = N('rock'); p = q.pos()
     st = q.add('Mapping'); st.inputs['Scale'].default_value = (.16, .16, 1.5); st.inputs['Rotation'].default_value = (.05, .04, 0); q.l.new(p, st.inputs['Vector'])
     s1 = q.noise(1, 8, .66, st.outputs[0], .5); f = q.noise(3.2, 10, .72, p); ff = q.noise(22, 5, .7, p)
@@ -204,7 +205,9 @@ def rock(tide=True, base=(.50, .44, .36)):
     col = q.ramp(q.math('ADD', q.math('MULTIPLY', s1, .65), q.math('MULTIPLY', f, .35)), [(.34, d), (.5, base), (.66, lt)])
     nz = q.sep(q.add('NewGeometry').outputs['Normal'])[2]
     grass = q.ramp(q.noise(1.3, 8, .7, p), [(.3, (.10, .105, .040)), (.6, (.205, .185, .075)), (.8, (.32, .26, .13))])
-    gm = q.math('MULTIPLY', q.math('SUBTRACT', q.math('ADD', nz, q.math('MULTIPLY', q.math('SUBTRACT', f, .5), .7)), .72), 7, clamp=True)
+    gm = q.math('MULTIPLY', q.math('SUBTRACT', q.math('ADD', nz, q.math('MULTIPLY', q.math('SUBTRACT', f, .5), .9)), .63), 6, clamp=True)
+    wide = q.noise(.045, 6, .62, p); col = q.mix(1, col, q.ramp(wide, [(.34, (.55, .50, .45)), (.52, (.95, .92, .88)), (.68, (1.12, 1.0, .82))]), 'MULTIPLY')
+    dr = q.add('Mapping'); dr.inputs['Scale'].default_value = (.9, .9, .055); q.l.new(p, dr.inputs['Vector']); col = q.mix(q.ramp(q.noise(1, 7, .68, dr.outputs[0]), [(.50, (0, 0, 0)), (.70, (.72,) * 3)]), col, (.115, .095, .07))
     h = q.math('ADD', q.math('MULTIPLY', s1, .8), q.math('ADD', q.math('MULTIPLY', f, .5), q.math('MULTIPLY', ff, .12)))
     r = .92
     if tide:
@@ -237,7 +240,7 @@ def bronze(verd=.45, polish=.35, base=(.50, .30, .13)):
     q = N('bronze'); p = q.add('TexCoord').outputs['Object']; pp = q.pos()
     a = q.noise(2.4, 8, .7, pp); b = q.noise(14, 6, .7, pp)
     m = q.ramp(q.math('ADD', q.math('MULTIPLY', a, .7), q.math('MULTIPLY', b, .3)), [(.62 - verd * .4, (0, 0, 0)), (.74 - verd * .3, (1, 1, 1))])
-    col = q.mix(m, q.mix(b, base, tuple(c * .45 for c in base)), q.mix(b, (.11, .27, .23), (.28, .46, .38)))
+    col = q.mix(m, q.mix(b, base, tuple(c * .45 for c in base)), q.mix(q.ramp(q.noise(.9, 7, .7, pp), [(.42, (0, 0, 0)), (.62, (.75,) * 3)]), q.mix(b, (.085, .185, .155), (.25, .385, .305)), (.115, .095, .06)))
     q.l.new(q.math('SUBTRACT', 1, q.math('MULTIPLY', m, .85)), q.b.inputs['Metallic'])
     return q.out(col, q.math('ADD', polish, q.math('MULTIPLY', m, .45)), q.bump(q.math('ADD', b, a), .16, .008))
 
@@ -398,17 +401,15 @@ def wall_arch(w, h, d, openings, loc, mat, rot=(0, 0, 0), bev=.03, name='wall'):
     return o
 
 def voussoirs(w, h, d, loc, mat, rot=(0, 0, 0), t=.32, n=11, name='vous'):
-    """ring of arch stones around an opening"""
-    r = w / 2 - .014; s = h - w / 2; M = Matrix.Translation(loc) @ Matrix.Rotation(rot[2], 4, 'Z')
+    """ring of arch stones around an opening, none of them quite like its neighbour"""
+    r = w / 2 - .014; s = h - w / 2; M = Matrix.Translation(loc) @ Matrix.Rotation(rot[2], 4, 'Z'); rnd = random.Random(int(abs(loc[0]) * 97 + abs(loc[1]) * 31 + w * 10)); R = M.to_3x3()
+    def put(pts, k): e = rnd.gauss(0, .016); prism([(x + rnd.gauss(0, .006), z + rnd.gauss(0, .006)) for x, z in pts], d * rnd.uniform(.95, 1.08), tuple(Vector(M.translation) + R @ Vector((0, e, 0))), mat, (rot[0], rot[1] + rnd.gauss(0, .004), rot[2]), .028, name)
     for i in range(n):
-        a0, a1 = math.pi * i / n + .008, math.pi * (i + 1) / n - .008; k = t * (1.25 if i == n // 2 else 1)
-        pts = [(r * math.cos(a0), s + r * math.sin(a0)), ((r + k) * math.cos(a0), s + (r + k) * math.sin(a0)), ((r + k) * math.cos(a1), s + (r + k) * math.sin(a1)), (r * math.cos(a1), s + r * math.sin(a1))]
-        prism(pts, d, tuple(M.translation), mat, rot, .02, name)
+        a0, a1 = math.pi * i / n + .008, math.pi * (i + 1) / n - .008; k = t * (1.3 if i == n // 2 else rnd.uniform(.86, 1.14))
+        put([(r * math.cos(a0), s + r * math.sin(a0)), ((r + k) * math.cos(a0), s + (r + k) * math.sin(a0)), ((r + k) * math.cos(a1), s + (r + k) * math.sin(a1)), (r * math.cos(a1), s + r * math.sin(a1))], k)
     nb = max(1, int(s / .55))
     for i in range(nb):
-        for sx in (-1, 1):
-            hh = s / nb; ww = t * (1.15 if i % 2 else .85)
-            p = M @ Vector((sx * (r + ww / 2), 0, i * hh)); box((ww, d, hh - .012), tuple(p), mat, rot, .02, name)
+        for sx in (-1, 1): hh = s / nb; ww = t * (1.15 if i % 2 else .85) * rnd.uniform(.9, 1.1); a, b = sorted((sx * r, sx * (r + ww))); put([(a, i * hh), (b, i * hh), (b, (i + 1) * hh - .012), (a, (i + 1) * hh - .012)], ww)
 
 def steps(w, n, rise, run, loc, mat, rot=(0, 0, 0), wear=.02):
     """flight going up along local +y"""

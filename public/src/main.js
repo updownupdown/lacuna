@@ -10,18 +10,21 @@ const el = (t, c, p, txt) => { const e = document.createElement(t); if (c) e.cla
 let S, V, meta, playing = false, busy = false, device = null, sheet = null;
 const settings = { volume: .8, tilt: false, ...load(SET) };
 function load(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch { return null; } }
-function save() { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { /* private window: play on without saving */ } }
+function save() { if (V && S) V.hourGoal = hour(); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { /* private window: play on without saving */ } }
 const keep = () => { try { localStorage.setItem(SET, JSON.stringify(settings)); } catch { /* same */ } };
 
 const SUN = { day: [-.72, -.51, .47], dusk: [-.93, .37, .04] };
+const PETALS = { square: 34, terrace: 14, east: 12, stairs: 10, wardendoor: 26, landing: 7 };
 const LVL = { high: 4, low: -4, slack: 0 }, WIND = { high: 1, low: .5, slack: .05 };
 function spec(id = S.node) {
   const n = G.NODES[id], src = G.picture(S, id), dusk = S.tide === 'slack' || n.dusk, ps = (n.patch?.(S) || []).filter(p => meta.patches[p]);
-  return { key: src + '|' + ps.join(), src: 'img/pano/' + src, eye: n.eye, water: !!n.out, light: dusk ? .45 : 1, sun: dusk ? SUN.dusk : SUN.day, patches: ps.map(p => ({ src: `img/pano/${p}.webp`, x: meta.patches[p][0], y: meta.patches[p][1] })) };
+  return { key: src + '|' + ps.join(), src: 'img/pano/' + src, eye: n.eye, water: !!n.out, light: dusk ? .45 : 1, sun: dusk ? SUN.dusk : SUN.day, petals: PETALS[id] || 0, patches: ps.map(p => ({ src: `img/pano/${p}.webp`, x: meta.patches[p][0], y: meta.patches[p][1] })) };
 }
+// the day moves on as the island opens: full sun at the jetty, low gold light by the time the Warden's door gives way
+const hour = () => { const f = S.flags; return (f.crank ? .12 : 0) + (f.reading ? .22 : 0) + (f.foundry ? .22 : 0) + (f.warden ? .30 : 0) + (f.plug ? .14 : 0); };
 const yawTo = (from, to) => Math.atan2(to[0] - from[0], to[1] - from[1]);
-const AMB = { counting: 'room', belfry: 'room', boatstair: 'cave', ledge: 'cave', foundry: 'fire', school: 'wet', reading: 'room', study: 'fire', gateroom: 'cave', threshold: 'still', ending: 'still' };
-const ambience = () => A.place(AMB[S.node] || { high: 'out', low: 'low', slack: 'still' }[S.tide]);
+const AMB = { undercroft: 'deep', counting: 'room', belfry: 'room', boatstair: 'cave', ledge: 'cave', foundry: 'fire', school: 'wet', reading: 'room', study: 'fire', gateroom: 'cave', threshold: 'still', ending: 'still' };
+const TREES = ['square', 'wardendoor']; const ambience = () => { A.place(AMB[S.node] || (S.tide === 'high' && TREES.includes(S.node) ? 'tree' : { high: 'out', low: 'low', slack: 'still' }[S.tide])); A.recite(!!S.flags.done && ['ending', 'gateroom', 'threshold', 'undercroft', 'belfry'].includes(S.node)); };
 
 let sayT; function say(t, ms = 3600) { const p = $('#say'); p.textContent = t; p.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => p.classList.remove('on'), Math.max(ms, 1400 + t.length * 55)); }
 
@@ -55,7 +58,7 @@ async function finale() { busy = true; await wait(600); A.rush(7, true); await V
 let mk = [];
 function clearMarks() { $('#marks').textContent = ''; mk = []; }
 const DEV = { scale: 'The balance', chest: 'The chest', lever: 'The tide engine', hours: 'The hour dial', clock: 'The clock', tanks: 'The tanks', reading: 'Three rings', creed: 'Three rings', drum5: 'The small drum', drum8: 'The great drum' };
-const label = p => p.kind === 'go' ? 'Go to ' + G.NODES[p.to].name.replace(/^[TBI]/, c => c.toLowerCase()) : p.kind === 'rub' ? 'Take a rubbing' : p.kind === 'dev' ? DEV[p.key] : p.kind === 'read' ? 'Read ' + PAPERS[p.key].title.replace(/^A/, 'a').replace(/^The/, 'the') : p.kind === 'take' ? 'Take the tool' : 'Look closer';
+const label = p => p.kind === 'go' ? 'Go to ' + G.NODES[p.to].name.replace(/^[TBI]/, c => c.toLowerCase()) : p.kind === 'rub' ? 'Take a rubbing' : p.kind === 'dev' ? DEV[p.key] : p.kind === 'read' ? 'Read ' + PAPERS[p.key].title.replace(/^A /, 'a ').replace(/^The/, 'the') : p.kind === 'take' ? 'Take the tool' : 'Look closer';
 function layMarks() { clearMarks(); for (const p of G.spots(S)) { const e = el('button', 'mk' + (p.kind === 'go' ? p.door ? ' go door' : ' go' : '')); el('i', '', e); e.setAttribute('aria-label', label(p)); e.onclick = () => { if (!busy && !device && !sheet) { A.wake(); act(p); } }; e.onfocus = () => { if (e.matches(':focus-visible')) { V.yaw = yawTo(V.a.eye, p.at); V.vy = 0; marks(true); } }; $('#marks').append(e); mk.push({ e, p }); } }
 let markT; function marks(on) { clearTimeout(markT); for (const m of mk) m.e.classList.toggle('on', on); if (on) markT = setTimeout(() => marks(false), 2600); }
 function frame() {
@@ -70,17 +73,25 @@ function act(p) {
   if (p.kind === 'go') return travel(p);
   if (p.kind === 'say') return say(typeof p.text === 'function' ? p.text(S) : p.text);
   if (p.kind === 'rub') { const first = !S.rub.includes(p.key); G.rub(S, p.key, inscription(p.key)); save(); A.charcoal(); showRubbing(p.key); if (first) $('#b-book').classList.add('new'); return; }
-  if (p.kind === 'read') { G.read(S, p.key); save(); A.page(); return showPaper(p.key); }
+  if (p.kind === 'read') { G.read(S, p.key); save(); A.page(); return showPaper(p.key, 0, p.key === 'last' && !S.flags.done ? close_ : undefined); }
   if (p.kind === 'take') { G.take(S, p.key); save(); A.clink(); say('A founder’s drift and hammer. Small, heavy, made for one job.'); return refresh(); }
   if (p.kind === 'dev') { if (!hasDevice(p.key)) return say('This is still being built.'); V.paused = true; if (p.key === 'scale' && !S.rub.includes('tags')) { G.rub(S, 'tags', inscription('tags')); save(); $('#b-book').classList.add('new'); } device = openDevice(p.key, { state: S, save, say, refresh, tide, finale, closed() { device = null; V.paused = false; } }); }
+}
+
+// the last page folded: the bells begin, and the light goes
+async function close_() {
+  S.flags.done = true; save(); busy = true; ambience(); await wait(2600); say('The bells have started. Nobody is ringing them.', 5200); await wait(7600);
+  const e = $('#end'); e.hidden = false; await wait(60); e.classList.add('on'); const b = e.querySelector('button'); b.onclick = () => { e.classList.remove('on'); setTimeout(() => e.hidden = true, 1600); busy = false; layMarks(); marks(true); }; b.focus?.({ preventScroll: true });
 }
 
 // ---- paper
 function openSheet(node) { closeSheet(); const s = $('#sheet'); s.textContent = ''; s.append(node); const x = el('button', 'x', s); x.setAttribute('aria-label', 'Put away'); x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>'; x.onclick = closeSheet; s.onclick = e => { if (e.target === s) closeSheet(); }; s.hidden = false; sheet = node; }
 let onclose = null; function closeSheet() { if (!sheet) return; sheet = null; $('#sheet').hidden = true; $('#sheet').textContent = ''; const f = onclose; onclose = null; f?.(); }
 function showRubbing(key) { const w = innerWidth - (innerWidth > innerHeight ? 150 : 44), h = innerHeight - (innerWidth > innerHeight ? 44 : 170), d = el('div', 'paper rub'); d.append(rubbing(key, Math.min(w, 860), h)); openSheet(d); }
-function showPaper(key, i = 0, done) { const P = PAPERS[key], d = el('article', 'paper letter'); const p = el('p', '', d); P.pages[i].split('{}').forEach((t, j) => { if (j) { const h = el('span', 'hole', p); h.setAttribute('role', 'img'); h.setAttribute('aria-label', 'a hole cut in the paper'); } p.append(t); });
+function showPaper(key, i = 0, done) { const P = PAPERS[key], d = el('article', 'paper letter ' + (P.hand || '')); edge(d); const p = el('p', '', d); P.pages[i].split('{}').forEach((t, j) => { if (j) { const h = el('span', 'hole', p); h.setAttribute('role', 'img'); h.setAttribute('aria-label', 'a hole cut in the paper'); } p.append(t); });
   const n = el('div', 'pg', d), b = el('button', '', n, 'Back'); el('span', '', n, `${i + 1} of ${P.pages.length}`); const f = el('button', '', n, i < P.pages.length - 1 ? 'Next' : 'Fold'); b.disabled = !i; b.onclick = () => { A.page(); onclose = null; showPaper(key, i - 1, done); }; f.onclick = () => { A.page(); if (i < P.pages.length - 1) { onclose = null; showPaper(key, i + 1, done); } else closeSheet(); }; openSheet(d); onclose = done || null; d.scrollTop = 0; }
+// torn, uneven edges, never the same twice
+function edge(d) { const a = [], j = () => (Math.random() ** 2 * .9).toFixed(2), n = 22; for (let i = 0; i <= n; i++) a.push(`${(100 * i / n).toFixed(1)}% ${j()}%`); for (let i = 1; i <= n; i++) a.push(`${100 - j()}% ${(100 * i / n).toFixed(1)}%`); for (let i = 1; i <= n; i++) a.push(`${(100 - 100 * i / n).toFixed(1)}% ${100 - j()}%`); for (let i = 1; i < n; i++) a.push(`${j()}% ${(100 - 100 * i / n).toFixed(1)}%`); d.style.clipPath = `polygon(${a.join()})`; }
 let tab = 'rub';
 function book() {
   $('#b-book').classList.remove('new'); const d = el('section', 'paper book'), t = el('div', 'tabs', d), b = el('div', 'body', d); t.setAttribute('role', 'tablist');
@@ -124,10 +135,10 @@ async function boot() {
   const note = $('#t-note'); note.textContent = 'Loading…';
   try {
     S = { ...G.fresh(), ...(load(SAVE) || {}) }; if (!G.NODES[S.node]) S.node = 'landing';
-    V = new Viewer($('#view')); V.onframe = frame; V.ontap = tap; V.onrestore = () => { V.a = V.b = null; V.show(spec()); };
+    V = new Viewer($('#view'), u => u + "?v=5"); V.onframe = frame; V.still = matchMedia('(prefers-reduced-motion:reduce)').matches; V.ontap = tap; V.onrestore = () => { V.a = V.b = null; V.show(spec()); };
     [meta] = await Promise.all([fetch('src/panos.json').then(r => r.json()), loadDrawings(), loadRects()]);
-    V.url = u => u + '?v=' + (meta.v[u.split('/').pop()] || 0);
-    V.tide = V.tideGoal = LVL[S.tide]; V.wind = V.windGoal = WIND[S.tide]; await V.show(spec(), { yaw: G.NODES[S.node].yaw ?? 0 });
+    V.url = u => u + '?v=' + (meta.v[u.split('/').pop()] || 0); 
+    V.tide = V.tideGoal = LVL[S.tide]; V.wind = V.windGoal = WIND[S.tide]; V.hour = V.hourGoal = hour(); V.wet = S.tide === 'low' ? [4, .5] : [-9, 0]; await V.show(spec(), { yaw: G.NODES[S.node].yaw ?? 0 });
     note.textContent = ''; const b = $('#t-acts'), old = load(SAVE); if (old) { const c = el('button', '', b, 'Continue'); c.onclick = () => begin(false); } const n = el('button', '', b, old ? 'New journey' : 'Begin'); n.onclick = () => { if (old && !n.dataset.sure) { n.dataset.sure = 1; n.textContent = 'Start over?'; return; } begin(true); };
     const drift = () => { if (!playing) { V.yaw += .0006; requestAnimationFrame(drift); } }; if (!matchMedia('(prefers-reduced-motion:reduce)').matches) drift();
   } catch (e) { console.error(e); note.textContent = /WebGL/.test(e.message) ? e.message : 'The island could not be loaded. Check your connection and reload.'; }

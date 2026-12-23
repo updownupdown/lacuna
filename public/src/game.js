@@ -18,7 +18,9 @@ export const NODES = {
   square: { eye: P(-3.2, -19.2, 5.26), img: 'square', out: true, name: 'The quay', yaw: .2, spots: [
     { kind: 'go', to: 'landing', at: [0, -27, 5.6], r: 1.8 }, { kind: 'go', to: 'counting', at: [-13.5, -17.5, 6.5], r: 1.6, door: 1 }, { kind: 'go', to: 'belfry', at: [14.9, -16.4, 6.3], r: 1.5, door: 1 },
     { kind: 'go', to: 'terrace', at: [.6, -9.2, 5.3], r: 1.5 }, { kind: 'go', to: 'stairs', at: [-18.5, -9.8, 5.3], r: 1.7 }, { kind: 'go', to: 'east', at: [20.5, -9.4, 5.3], r: 1.8 },
-    { kind: 'rub', key: 'skyring', at: [1.8, -19.6, 6.4], r: 1.5 }] },
+    { kind: 'rub', key: 'skyring', at: [1.8, -19.6, 6.4], r: 1.5 }, { kind: 'read', key: 'keeper', at: [-6.6, -22.4, 5.7], r: .75 },
+    { kind: 'say', text: 'Bronze tags hang from every branch, a name scratched on each. Some are worn blank.', at: [-8.4, -21.7, 8.3], r: 1.7 }, { kind: 'say', text: 'A tree court, and a stump on crutches. Somebody still filled its jar.', at: [8.8, -21.2, 6.4], r: 1.3 },
+    { kind: 'say', text: 'Warm air comes up through the grating, and a hum too low to be a sound.', at: [-5.3, -16.4, 5.3], r: .75 }] },
   terrace: { eye: P(.2, -7.6, 5.26), img: 'terrace', out: true, name: 'The tide engine', yaw: .05, spots: [
     { kind: 'go', to: 'square', at: [-3.2, -17, 5.3], r: 1.8 }, { kind: 'go', to: 'stairs', at: [-16, -7.7, 5.3], r: 1.7 }, { kind: 'dev', key: 'lever', at: [3.6, -8.5, 7.0], r: .95 },
     { kind: 'rub', key: 'staff', at: [-8.5, 7.2, 2.4], r: 2.6, if: s => s.tide === 'low' },
@@ -44,8 +46,12 @@ export const NODES = {
   counting: { eye: [0, -.75, 1.65], img: 'counting', name: 'The counting house', yaw: 0, patch: s => s.flags.crank || s.flags.chest ? ['counting_open'] : [], spots: [
     { kind: 'go', to: 'square', at: [0, -3.5, 1.4], r: 1.2, door: 1 }, { kind: 'dev', key: 'scale', at: [0, 1.75, 1.35], r: 1.05 }, { kind: 'rub', key: 'ledger', at: [-3.17, .3, 2.2], r: 1.35 },
     { kind: 'dev', key: 'chest', at: [2.7, -.3, .55], r: .8 }] },
-  belfry: { eye: [0, -.55, 1.65], img: 'belfry', name: 'The belfry', yaw: 0, spots: [
-    { kind: 'go', to: 'square', at: [0, -2.6, 1.2], r: 1.1, door: 1 }, { kind: 'dev', key: 'hours', at: [0, 1.78, 1.52], r: .85 }] },
+  belfry: { eye: [0, -.55, 1.65], img: 'belfry', name: 'The belfry', yaw: 0, patch: s => s.flags.hatch ? ['belfry_open'] : [], spots: [
+    { kind: 'go', to: 'square', at: [0, -2.6, 1.2], r: 1.1, door: 1 }, { kind: 'dev', key: 'hours', at: [0, 1.78, 1.52], r: .85 },
+    { kind: 'go', to: 'undercroft', at: [1.25, .55, .05], r: .75, if: s => s.flags.hatch, door: 1 }] },
+  undercroft: { eye: [0, -3.4, 1.65], img: 'undercroft', name: 'The undercroft', yaw: 0, patch: s => s.flags.gate ? ['undercroft_empty'] : [], spots: [
+    { kind: 'go', to: 'belfry', at: [0, -5.9, 2.2], r: 1.3, door: 1 }, { kind: 'rub', key: 'count', at: [0, 5.4, 2.1], r: 1.9, if: s => !s.flags.gate }, { kind: 'rub', key: 'count0', at: [0, 5.4, 2.1], r: 1.9, if: s => s.flags.gate }, { kind: 'read', key: 'wall', at: [1.3, -.6, .9], r: .6 },
+    { kind: 'say', text: 'A drum as long as a ship, set with pins. Behind it another, and another, as far as the lamp will reach.', at: [-4.6, 2.2, 1.8], r: 2.1 }, { kind: 'say', text: 'Small handprints in the bronze, from when it was poured. None of them is as big as yours.', at: [4.3, 2.6, 1.5], r: 1.1 }] },
   boatstair: { eye: [0, -2.2, 1.70], img: 'boatstair', name: 'The boat stair', yaw: 0, patch: s => [`boatstair_${s.tanks[0]}`], spots: [
     { kind: 'go', to: 'east', at: [0, -3.3, 1.4], r: 1.2, door: 1 }, { kind: 'dev', key: 'tanks', at: [-3.4, 3.0, 1.5], r: 1.2 }, { kind: 'dev', key: 'tanks', at: [3.4, 3.0, 1.2], r: 1.1 },
     { kind: 'rub', key: 'ledgemark', at: [-1.75, 4.56, -2.45], r: .6 }, { kind: 'go', to: 'ledge', at: [0, 4.6, -1.5], r: 1.1, if: s => s.tanks[0] === L.TANKS.ledge, boat: 1 },
@@ -61,9 +67,9 @@ export const NODES = {
     { kind: 'go', to: 'street', at: [0, -3.3, 1.4], r: 1.2, door: 1 }, { kind: 'rub', key: 'primer', at: [-1.2, 3.1, 2.05], r: 1.35 }, { kind: 'rub', key: 'reading', at: [2.2, 3.05, 3.0], r: .75 },
     { kind: 'dev', key: 'reading', at: [3.5, 1.5, 1.45], r: .75 }, { kind: 'go', to: 'reading', at: [2.2, 3.2, 1.15], r: .95, if: s => s.flags.reading, door: 1 }, { kind: 'say', text: 'It will not open. Three rings are set in the wall beside it.', at: [2.2, 3.2, 1.15], r: .9, if: s => !s.flags.reading }] },
   reading: { eye: [0, -.55, 1.65], img: 'reading', name: 'The reading room', yaw: 0, spots: [
-    { kind: 'go', to: 'school', at: [0, -2.9, 1.2], r: 1.1, door: 1 }, { kind: 'rub', key: 'almanac', at: [0, 2.72, 1.8], r: 1.2 }, { kind: 'read', key: 'ilfra', at: [1.1, .85, .85], r: .5 }] },
+    { kind: 'go', to: 'school', at: [0, -2.9, 1.2], r: 1.1, door: 1 }, { kind: 'rub', key: 'almanac', at: [0, 2.72, 1.8], r: 1.2 }, { kind: 'read', key: 'ilfra', at: [1.1, .85, .85], r: .5 }, { kind: 'read', key: 'office', at: [2.35, -.75, 1.35], r: .7 }] },
   study: { eye: [0, -.25, 1.65], img: 'study', name: 'The Warden’s study', yaw: -1.1, spots: [
-    { kind: 'go', to: 'wardendoor', at: [2.62, -2.62, 1.2], r: 1, door: 1 }, { kind: 'read', key: 'marrec', at: [-2.08, .97, .85], r: .5 },
+    { kind: 'go', to: 'wardendoor', at: [2.62, -2.62, 1.2], r: 1, door: 1 }, { kind: 'read', key: 'marrec', at: [-2.08, .97, .85], r: .5 }, { kind: 'read', key: 'chart', at: [-2.12, 2.93, 1.52], r: .7 },
     { kind: 'say', text: 'He has tried to write it again and again, and cut it out each time.', at: [1.64, 3.09, 2.3], r: 1 }, { kind: 'say', text: 'A model of the moon and the water. It has been stopped halfway between.', at: [-.2, 1.2, 1.4], r: .55 }] },
   gateroom: { eye: [0, -3.3, 1.75], img: s => s.flags.gate ? 'gateroom_open' : 'gateroom', dusk: true, name: 'Inside the Mouth', yaw: 0, spots: [
     { kind: 'go', to: 'threshold', at: [0, -5.9, 1.8], r: 3, door: 1 }, { kind: 'dev', key: 'drum8', at: [0, -1.75, 1.3], r: .95, if: s => !s.flags.gate }, { kind: 'go', to: 'ending', at: [0, 14, 1.9], r: 3.6, if: s => s.flags.gate }] },
@@ -105,6 +111,7 @@ export function crank(s, which) {
   if (L.songOk(s.drum8)) { s.flags.gate = true; return 'solved'; } return 'no';
 }
 export function hands(s, a, b) { s.clock = [a, b]; if (!s.flags.warden && L.same(s.clock, L.CLOCK)) { s.flags.warden = true; return 'solved'; } return 'moved'; }
+export function cord(s) { if (s.hour === 0 && !s.flags.hatch) { s.flags.hatch = true; return 'solved'; } return s.hour === 0 ? 'open' : 'rung'; }
 export function take(s, k) { s.flags[k] = true; return k; }
 export function rub(s, key, inscr) {
   if (!s.rub.includes(key)) s.rub.push(key);

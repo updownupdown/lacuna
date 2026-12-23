@@ -13,10 +13,7 @@ def shell_rect(w, d, h, openings=(), base=PALE, tide=False, ceil='beams', brick=
             if kk != k: continue
             R = Matrix.Rotation(rot, 4, 'Z'); p = Vector(loc) + R @ Vector((off, 0, 0)); c = prism([(a, z + b) for a, b in arch_pts(ow, oh)] if oh > ow * 1.01 or ow > 1.2 else [(ow / 2 * math.cos(t), z + oh / 2 + ow / 2 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 28, False)], 2, tuple(p), None, (0, 0, rot), 0, 'cutter'); cut(o, c)
     box((w + 7, d + 7, .1), (0, 0, -.22), stone((.12, .10, .08), None))
-    pav = stone(FL, (1.0, .7), .014, tide=tide); rnd = random.Random(3)
-    nx, ny = max(1, round(w / 1.0)), max(1, round(d / .8))
-    for i in range(nx):
-        for j in range(ny): box((w / nx - .02, d / ny - .02, .1), (-w / 2 + (i + .5) * w / nx, -d / 2 + (j + .5) * d / ny, -.1 + rnd.uniform(-.008, .008)), pav, bev=.015)
+    global FLOOR; FLOOR = paved(-w / 2, w / 2, -d / 2, d / 2, 0, .72, int(w * 10 + d), tide, rough=.62, dip=lambda x, y: -.03 * math.exp(-(x / .6) ** 2) - .02 * math.exp(-((x * x + y * y) / 3)))
     if ceil == 'beams':
         box((w + 1, d + 1, .2), (0, 0, h), wood((.24, .17, .11), 'Y')); wb = wood((.20, .13, .08), 'X')
         for j in range(int(d / 1.3) + 1): box((w, .24, .28), (0, -d / 2 + .3 + j * 1.3, h - .28), wb, bev=.02)
@@ -40,17 +37,27 @@ def shell_round(r, h, openings=(), base=PALE, dome=True, tide=False, oculus=0, s
         lathe([(r - .16, h - .12), (r - .16, h + .06), (r, h + .1)], (0, 0, 0), stone(LIME, None), seg)
         for i in range(8):
             t = 2 * math.pi * i / 8; tube([((r - .03) * math.cos(a) * math.cos(t), (r - .03) * math.cos(a) * math.sin(t), h + (r - .03) * .78 * math.sin(a)) for a in np.linspace(0, a1, 16)], .06, stone(LIME, None))
-    pav = stone(FL, None); rnd = random.Random(5); nr = max(2, int(r / .75))
-    cyl(r, .1, (0, 0, -.13), stone((.2, .18, .15), None))
+    pav = paving(1); rnd = random.Random(5); nr = max(2, int(r / .75))
+    cyl(r + .7, .1, (0, 0, -.13), dark())
     for k in range(nr):
         r0, r1 = r * k / nr, r * (k + 1) / nr; n = max(1, int(6 * (k + .5) * 1.1)) if k else 1
         for i in range(n):
             if k == 0: cyl(r1 - .01, .1, (0, 0, -.1), pav); break
             a0, a1 = 2 * math.pi * (i + (k % 2) * .5) / n + .012 / r1, 2 * math.pi * (i + 1 + (k % 2) * .5) / n - .012 / r1; q = np.linspace(a0, a1, 7)
-            me = bpy.data.meshes.new('s'); z = rnd.uniform(-.008, .008); top = [((r0 + .012) * math.cos(a), (r0 + .012) * math.sin(a), z) for a in q] + [((r1 - .012) * math.cos(a), (r1 - .012) * math.sin(a), z) for a in reversed(q)]
+            me = bpy.data.meshes.new('s'); z = rnd.uniform(-.022, .008) - .02 * math.exp(-((r0 + r1) / 2 / 1.2) ** 2); top = [((r0 + .012) * math.cos(a), (r0 + .012) * math.sin(a), z) for a in q] + [((r1 - .012) * math.cos(a), (r1 - .012) * math.sin(a), z) for a in reversed(q)]
             N_ = len(top); me.from_pydata(top + [(x, y, -.1) for x, y, _ in top], [], [tuple(range(N_))] + [(i_, i_ + N_, (i_ + 1) % N_ + N_, (i_ + 1) % N_) for i_ in range(N_)]); me.update()
-            ob = link(me, 's', pav); box_uv(ob); bevel(ob, .012, 1)
+            ob = link(me, 's', paving(rnd.choice([0, 1, 1, 2]))); ob.rotation_euler = (rnd.gauss(0, .003), rnd.gauss(0, .003), 0); bevel(ob, .018, 2)
     return o
+
+
+# ---- what time has done to a room. IN gives a frame on a wall: x along, z up, -y into the room
+def IN(side, off=0.0, z=0.0, half=3.0, bump=0.0):
+    if isinstance(side, str): r = {'n': 0, 'e': -90, 's': 180, 'w': 90}[side]; x, y = {'n': (off, half), 's': (-off, -half), 'e': (half, -off), 'w': (-half, off)}[side]; return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(r), 4, 'Z')
+    t = math.radians(side); return Matrix.Translation(((half - bump) * math.cos(t), (half - bump) * math.sin(t), z)) @ Matrix.Rotation(t - math.pi / 2, 4, 'Z')
+def fallen(M, w, h, seed=0): ribs(M, w, h, seed, plaster((.40, .35, .27)), edge=.55)
+def split(M, pts, seed=0, n=6): crack(M, pts, n, seed, .016, .016)
+def drips(n, w, d, seed=0): rnd = random.Random(seed); return [(rnd.uniform(-w, w) / 2, rnd.uniform(-d, d) / 2, .0) for _ in range(n)]
+def seedling(loc, s=.5, seed=3): pot((loc[0], loc[1], loc[2]), s * 1.1); bells([(loc[0] + random.Random(seed + i).uniform(-.05, .05), loc[1] + random.Random(seed * 3 + i).uniform(-.05, .05), loc[2] + .55 * s) for i in range(7)], .55 * s, seed)
 
 def table(w, d, h, loc, rot=0, mat=None):
     m = mat or wood((.28, .19, .12), 'X'); M = Matrix.Translation(loc) @ Matrix.Rotation(rot, 4, 'Z'); n = max(2, int(d / .24))
@@ -203,8 +210,17 @@ def counting(state='shut', tilt=0):
     for l, k, p in (((3.1, 2.0, 2.1), (0, 1, .8), 110), ((-3.1, -1.9, 2.1), (0, 0, .6), 90), ((-2, 3.4, 2.2), (-1, 0, .5), 45), ((2, 3.4, 2.2), (1, 0, .5), 45)): window_light(l, k, .9, .9, p)
     s = sunlamp(33, 100, 5, (1, .86, .66)); return (0, -.75, EYE)
 
+def hatch(open_):
+    # a cam-shaped lid in the floor, flush, with no ring to lift it by
+    c = (1.25, .55); st = laid(LIME, True); b = bronze(.4, .3); o = cam_pts(1.02, 8, soft=.2); i = cam_pts(.86, 8, soft=.2); n = len(o); q = mesh([(x + c[0], y + c[1], z) for P, z in ((o, .012), (i, .012), (i, -.5 if open_ else -.05), (o, -.1)) for x, y in P], [(k * n + j, k * n + (j + 1) % n, ((k + 1) % 4) * n + (j + 1) % n, ((k + 1) % 4) * n + j) for k in range(4) for j in range(n)], 'rim', b)
+    if not open_: slab(i, .05, bronze(.75, .4), Matrix.Translation((c[0], c[1], -.045)), .008); [tube([(c[0], c[1], .008), (c[0] + .36 * math.cos(a), c[1] + .36 * math.sin(a), .008)], .010, bronze(.2, .25)) for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)]
+    else:
+        slab(i, .05, bronze(.75, .4), Matrix.Translation((c[0] + .52, c[1] + .1, .02)) @ Matrix.Rotation(-1.25, 4, 'Y'), .008); slab(i, .02, flat((.010, .008, .006), 1), Matrix.Translation((c[0], c[1], .016)), 0); lamp((c[0], c[1], .10), 9, (1, .55, .22), .12)
+        for k in range(4): box((.5 - .05 * k, .1, .03), (c[0], c[1] - .22 + .12 * k, .018), st, bev=.006)
 def belfry_room(hand=0):
     world(sun_el=30, sun_az=140, strength=.25, sun=False)
+    fallen(IN(168, 0, .25, 2.5), 1.3, 1.2, 4); fallen(IN(332, 0, 2.0, 2.5), 1.1, .9, 6); split(IN(40, 0, 0, 2.5, .02), [(.0, 4.6), (.3, 3.4), (-.1, 2.6)], 9, 5); rubble((-2.0, .4, 0), .5, 16, plaster((.52, .46, .36)), 3, .10); split(IN(200, 0, 0, 2.5, .02), [(.1, 3.9), (.35, 2.6), (.0, 1.5), (.25, .3)], 3, 8); scratches(IN(238, 0, .55, 2.5, -.03), 5, ('tally', 'tally'), .0); vine(IN(20, 0, .6, 2.5), 1.3, 1.6, 420, 5, hang=True); coil((1.5, -1.2, 0), .26, 5, 2); barrel((-1.55, 1.1, 0), .24, .62); rosettes([(1.9 * math.cos(q), 1.9 * math.sin(q), 0) for q in (.3, .42, 2.6, 2.7, 3.6)], .06, 3)
+    hatch(hand == 'open')
     shell_round(2.5, 6.0, [(20, 1.6, .7, .7), (150, 1.7, .7, .7), (270, 0, 1.25, 2.3), (60, 4.2, .7, .7), (200, 4.4, .7, .7)], dome=False)
     door(1.23, 2.28, (0, -2.75, 0), (0, 0, math.pi)); voussoirs(1.25, 2.3, .3, (0, -2.52, 0), stone(LIME, None), (0, 0, math.pi), .26, 9)
     for x in (-1.2, 0, 1.2): box((.24, 5.4, .3), (x, 0, 5.4), wood((.2, .14, .09), 'Y'))
@@ -242,10 +258,11 @@ def boatstair(lvl='0', at='balcony', door_='shut'):
         o = box((ln, .8, 6.0), loc, st, (0, 0, rot), .03)
         if loc[1] == -3.6: c = prism(arch_pts(1.7, 2.8), 3, loc, None, bev=0); cut(o, c); voussoirs(1.7, 2.8, .3, (0, -3.15, 0), cop, (0, 0, math.pi), .3, 11); door(1.68, 2.78, (0, -3.5, 0), (0, 0, math.pi))
     box((10, 10, .4), (0, .7, 6), plaster((.4, .36, .3))).hide_render = False
-    box((6.6, 7.4, .5), (0, 1.6, F - .5), wet)
+    box((6.6, 7.4, .5), (0, 1.6, F - .5), wet); box((6.4, .8, 4.45), (0, -1.75, F), wet, bev=.03)
     pav = stone(FL, (1.0, .7)); box((9.2, 1.9, .5), (0, -2.25, -.5), pav, bev=.03); box((2.0, 6.0, .5), (-3.5, 1.72, -.5), pav, bev=.03); box((2.0, 6.0, .5), (3.5, 1.72, -.5), pav, bev=.03)
     rail([(-2.45, -1.36, 0), (2.45, -1.36, 0)], .95); 
     # skylight
+    vine(Matrix.Translation((-4.18, 1.2, 2.2)) @ Matrix.Rotation(math.pi / 2, 4, 'Z'), 3.2, 3.6, 1200, 3); vine(Matrix.Translation((4.18, .2, 2.6)) @ Matrix.Rotation(-math.pi / 2, 4, 'Z'), 2.4, 3.2, 900, 4); crack(Matrix.Translation((0, 4.58, 0)), [(1.1, 5.4), (.7, 4.0), (1.2, 2.6), (.8, 1.0)], 8, 3, off=.02); ribs(Matrix.Translation((-2.6, 4.56, 2.4)), 1.7, 1.5, 5); scratches(Matrix.Translation((4.18, -1.6, .5)) @ Matrix.Rotation(-math.pi / 2, 4, 'Z'), 6, ('boat', 'tally'), .02); rosettes([(random.Random(i).uniform(-4, 4), random.Random(i + 50).uniform(-3, -1.5), 0) for i in range(26)], .07, 5); coil((-3.9, -1.9, 0), .3, 5, 3); lean((3.4, -3.15, 0), 4, 2.2, math.pi, 5); barrel((-4.0, -.9, 0), .27, .75)
     for x in (-1.5, 1.5): window_light((x, 1.5, 5.9), (x * .5, 1.6, -4), 1.3, 1.3, 260); 
     window_light((0, -1.0, 5.6), (0, 3, 1), 3, 1, 90)
     # ledge and its mark
@@ -313,6 +330,12 @@ def foundry(state='tool'):
     bm.to_mesh(me); bm.free(); link(me, 'cave', cm, smooth=True)
     pav = stone(FL, (1.0, .7), .02); box((9, 8, .1), (0, 0, -.08), pav)
     # furnace
+    # the floor he opened and thought he had closed: a curve of bronze, set with pins
+    o = cyl(4.0, 1.9, (0, 0, 0), bronze(.35, .3), seg=160); o.matrix_basis = Matrix.Translation((-2.9, -2.35, -3.93)) @ Matrix.Rotation(math.pi / 2, 4, 'Y')
+    for j in range(-2, 3):
+        for i in range(8): (random.Random(i * 7 + j).random() < .55) and lathe([(0, 0), (.016, 0), (.014, .045), (0, .05)], (-2.7 + i * .2, -2.35 + 4.0 * math.sin(j * .055), -3.93 + 4.0 * math.cos(j * .055)), bronze(.05, .2, (.7, .46, .18)), 12)
+    crate((3.9, -2.4, 0), (.7, .5, .45), .5); crate((3.85, -2.45, .45), (.5, .45, .35), .9, True); barrel((2.9, -3.1, 0)); coil((2.0, -3.3, 0), .3, 5, 4); lean((1.6, -3.95, 0), 4, 2.0, math.pi, 8); pot((-4.0, .3, 0), 1.1); pot((-3.9, .9, 0), .8, (.35, .28, .2)); [bell((1.2 + i * .42, 3.75, .02), .16 + .02 * i, bronze(.1 + .3 * i, .3)) for i in range(3)]
+    rubble((-3.2, -1.65, 0), .9, 22, paving(1), 4, .17); rubble((-1.4, -3.0, 0), .7, 18, paving(1), 5, .15)
     br = stone((.42, .24, .16), (.3, .1), .012); lathe([(1.25, 0), (1.25, 1.6), (.8, 2.5), (.5, 4.8)], (-2.9, 2.6, 0), br, 40)
     fx, fy = -2.05, 1.75; R = (0, 0, math.pi / 4); voussoirs(.8, .9, .4, (fx, fy, .5), stone((.3, .2, .15), None), R, .2, 9); o = prism(arch_pts(.8, .9), .3, (fx + .02, fy - .02, .5), flat((1, .30, .05), .9, 0, 5.5), R, 0)
     lamp((fx + .5, fy - .5, .95), 130, (1, .42, .13), .2)
@@ -339,7 +362,9 @@ def drift(loc, rot=0, s=1.0):
 def school(state='shut'):
     world(sun_el=22, sun_az=120, strength=.2, sun=False); W = painted((.05, .10, .10), (.50, .44, .32), 1.0)
     shell_rect(7.4, 6.4, 3.8, [('s', 0, 0, 1.7, 2.9), ('w', -1.3, 1.4, 1.0, 1.0), ('e', 1.3, 1.4, 1.0, 1.0), ('w', 1.4, 1.4, 1.0, 1.0), ('n', 2.2, 0, 1.4, 2.4)], mat=W)
-    tablet('primer', 2.5, (-1.2, 3.16, .85), 0, 84); box((2.7, .14, .1), (-1.2, 3.1, .74), wood((.2, .14, .09), 'X'))
+    tablet('primer', 2.5, (-1.2, 3.16, .85), 0, 84);
+    fallen(IN('w', .1, .1, 3.7), 1.5, 1.2, 3); split(IN('n', .75, 0, 3.2), [(.0, 3.6), (.25, 2.7), (.05, 1.7), (.35, .2)], 2, 8); split(IN('e', 0, 0, 3.7), [(1.9, 3.6), (1.6, 2.4), (2.0, 1.4)], 5, 5); scratches(IN('s', -2.5, .5, 3.2), 11, ('boat', 'man', 'face'), .012, 1.15); scratches(IN('w', -2.4, .45, 3.7), 12, ('man', 'boat'), .012, 1.1); vine(IN('w', 1.4, .5, 3.7), 1.6, 1.9, 460, 9, leaf((.07, .085, .03))); lobsterpot((2.9, -2.6, 0), .7, True); basket((-3.2, 2.5, 0), .22, .28, (.3, .27, .2), 5); pot((-3.1, -2.6, 0), 1.0, (.33, .24, .16), True); rubble((3.2, -.4, 0), .5, 16, laid(LIME, True), 5, .10); rosettes(FLOOR[:40], .055, 5, thin((.10, .14, .07), (.20, .22, .10), .2, .3))
+    box((2.7, .14, .1), (-1.2, 3.1, .74), wood((.2, .14, .09), 'X'))
     w = wood((.24, .17, .11), 'X', grey=.7)
     for i, (x, y, r) in enumerate(((-1.9, 1.0, .03), (-1.9, -.4, -.05), (.0, .95, .02), (-.1, -1.9, .5))):
         table(1.5, .42, .62, (x, y, 0), r, w); table(1.4, .26, .36, (x, y - .5, 0), r, w)
@@ -360,7 +385,12 @@ def school(state='shut'):
 def reading():
     world(sun_el=35, strength=.2, sun=False); shell_round(2.9, 3.4, [(90 + 62, 1.5, .8, .8), (270, 0, 1.3, 2.4)], mat=painted((.10, .045, .035), (.56, .46, .30), 1.0), oculus=.6)
     door(1.28, 2.38, (0, -3.2, 0), (0, 0, math.pi)); voussoirs(1.3, 2.4, .3, (0, -2.95, 0), stone(LIME, None), (0, 0, math.pi), .26, 9)
-    tablet('almanac', 2.05, (0, 2.72, .55), 0, 78, thick=.14); box((2.4, .5, .5), (0, 2.75, 0), stone(LIME, None), bev=.04)
+    tablet('almanac', 2.05, (0, 2.72, .55), 0, 78, thick=.14);
+    fallen(IN(120, 0, .3, 2.9), 1.0, 1.3, 7); split(IN(62, 0, 0, 2.9, .015), [(.0, 3.3), (-.3, 2.2), (.1, 1.2), (-.1, .4)], 3, 7); scratches(IN(300, 0, .5, 2.9, .01), 21, ('tally', 'boat'), .0); seedling((-.9, 1.75, 0), 1.0, 5); seedling((-1.25, 1.55, 0), .7, 8); vine(IN(152, 0, .8, 2.9), 1.1, 1.6, 380, 12); rosettes([(.4 * math.cos(q) * k, .4 * math.sin(q) * k, 0) for k in (1, 1.9) for q in (0, 1.1, 2.3, 3.5, 4.6)], .055, 7)
+    # the Office of the Day, copied out large, pinned to a board on the shelves
+    M_ = IN(-18, 0, 1.0, 2.42); o = box((.66, .03, .78), (0, 0, 0), oldpaint(SEA_, .5), bev=.008); o.matrix_basis = M_; o = box((.54, .008, .66), (0, -.022, .06), paper(), bev=0); o.matrix_basis = M_ @ o.matrix_basis
+    for i in range(9): o = tube([(-.20, -.028, .62 - i * .06), (.20 - .1 * ((i * 7) % 3), -.028, .62 - i * .06 + .004)], .0035, flat((.09, .06, .05), .9), res=2); o.matrix_basis = M_ @ o.matrix_basis
+    box((2.4, .5, .5), (0, 2.75, 0), stone(LIME, None), bev=.04)
     w = wood((.22, .14, .085), 'X')
     for a in (20, -22, 170, 202):
         t = math.radians(a); M = Matrix.Rotation(t - math.pi / 2, 4, 'Z') @ Matrix.Translation((0, 2.55, 0)); rnd = random.Random(a)
@@ -388,6 +418,12 @@ def study():
     box((.5, .46, .05), (0, 0, .44), cw); box((.5, .05, .75), (0, .22, .46), cw); [box((.05, .05, .44), (x, y, 0), cw) for x in (-.21, .21) for y in (-.2, .2)]; box((.44, .4, .06), (0, 0, .49), cloth((.09, .14, .16)), bev=.03)
     for o in set(bpy.data.objects) - before: o.matrix_basis = M @ o.matrix_basis
     # hearth
+    split(IN(268, 0, 0, 3.7, .02), [(.4, 3.4), (.1, 2.4), (.5, 1.3)], 3, 6); fallen(IN(246, 0, .15, 3.7), 1.2, 1.1, 5); vine(IN(100, .0, 1.2, 3.7), 1.2, 1.5, 300, 13); seedling((3.1 * math.cos(math.radians(78)), 3.1 * math.sin(math.radians(78)), 0), .9, 4)
+    # the copied chart, framed in driftwood
+    M_ = IN(126, 0, 1.05, 3.62); o = box((1.25, .03, .95), (0, 0, 0), oldpaint((.33, .29, .23), .4), bev=.012); o.matrix_basis = M_; o = box((1.12, .008, .82), (0, -.022, .065), paper(), bev=0); o.matrix_basis = M_ @ o.matrix_basis; ik = flat((.13, .08, .05), .9); rr = random.Random(5)
+    for k, (R_, w_) in enumerate(((.27, .005), (.215, .003), (.15, .003), (.08, .0025))): o = tube([(R_ * (1 + .22 * math.sin(2 * q + 1) + .10 * math.sin(5 * q + k)) * math.cos(q) * 1.15, -.029, .50 + R_ * (1 + .16 * math.sin(3 * q)) * math.sin(q) * .95) for q in np.linspace(0, 6.283, 44, False)], w_, ik, cyclic=True, res=2); o.matrix_basis = M_ @ o.matrix_basis
+    for pts in ([(-.52, .24), (-.3, .19), (-.05, .15), (.2, .17), (.52, .11)], [(-.5, .70), (-.38, .55), (-.40, .36), (-.46, .24)]): o = tube([(x, -.029, z) for x, z in pts], .0045, ik, res=2); o.matrix_basis = M_ @ o.matrix_basis
+    for i in range(9): x, z = rr.uniform(-.5, .5), rr.choice([rr.uniform(.12, .22), rr.uniform(.72, .82)]); o = lathe([(0, 0), (.012, 0), (0, .004)], (x, -.028, z), ik, 8, (math.pi / 2, 0, 0)); o.matrix_basis = M_ @ o.matrix_basis; o = tube([(x + .025, -.029, z), (x + .09, -.029, z + .002)], .002, ik, res=1); o.matrix_basis = M_ @ o.matrix_basis
     t = math.radians(35); h = (3.45 * math.cos(t), 3.45 * math.sin(t)); R = (0, 0, t - math.pi / 2); st = stone(LIME, None); voussoirs(1.0, 1.1, .5, (*h, 0), st, R, .24, 9); prism(arch_pts(1.0, 1.1), .1, (h[0] * 1.04, h[1] * 1.04, 0), flat((.01, .008, .006), 1), R, 0); box((1.7, .6, .1), (*h, 1.42), st, R)
     for i in range(7): lathe([(0, 0), (.03, .02), (.02, .1 + .05 * (i % 3)), (0, .2 + .06 * (i % 3))], (h[0] * .985 + .1 * (i - 3) * math.sin(t), h[1] * .985 - .1 * (i - 3) * math.cos(t), .08), flat((1, .36, .07), .5, 0, 12), 10)
     lamp((h[0] * .92, h[1] * .92, .45), 55, (1, .45, .16), .15)
@@ -436,9 +472,14 @@ def gateroom(state='shut'):
     for x, r in ((-3.6, .85), (3.6, .52)):
         bell((x, -1.6, 2.6 if r > .6 else 3.0), r); tube([(x, -1.6, 2.6 + r * 1.9 if r > .6 else 3.0 + r * 1.9), (x, -1.6, 5.0)], .05, iron()); tube([(x, -1.65, 2.5), (x * .5, -1.75, 1.6), (x * .32, -1.75, 1.5)], .012, cloth((.45, .36, .22)))
     # back wall with the inner doors standing open
+    for y, sx, sd in ((3.2, -1, 3), (10.0, 1, 4)): crack(Matrix.Translation((sx * 5.62, y, 0)) @ Matrix.Rotation(-sx * math.pi / 2, 4, 'Z') @ Matrix.Rotation(.20, 4, 'X'), [(-.3, 2.6), (.2, 1.8), (-.1, 1.0), (.3, .2)], 7, sd, off=.12)
+    ribs(Matrix.Translation((-5.55, 10.2, .2)) @ Matrix.Rotation(math.pi / 2, 4, 'Z'), 2.0, 1.5, 6); rubble((-5.0, 10.2, .1), .7, 18, laid(LIME, True), 3, .16); [coil((x, -4.6, .1), .3, 5, int(x * 3)) for x in (-2.4, 2.6)]
     box((13, .6, 7), (0, -6.2, -.5), stone(PALE, (1.5, .62))); prism([(4 * math.cos(a), 4 * math.sin(a)) for a in np.linspace(0, math.pi, 30)], .3, (0, -5.95, .1), b, bev=.0)
+    for r_ in (1.3, 2.5, 3.6): tube([(r_ * math.cos(q), -5.76, .1 + r_ * math.sin(q)) for q in np.linspace(0, math.pi, 30)], .07, g2)
+    for q in (22, 45, 68, 90, 112, 135, 158): tube([(0, -5.76, .12), (3.95 * math.cos(math.radians(q)), -5.76, .1 + 3.95 * math.sin(math.radians(q)))], .055 if q != 90 else .10, g2)
+    crack(Matrix.Translation((2.0, -5.78, 0)), [(.4, 2.9), (.1, 2.0), (.5, 1.1)], 6, 9, off=.03)
     for x, y in ((-5.2, -3), (5.2, -3), (-5.2, 6), (5.2, 6), (-5.2, 12.5), (5.2, 12.5)): oil_lamp((x, y, .1), 110 if y < 0 else 80, s=2.4)
-    if state != 'shut': area((0, L + 1, 2.5), (0, 0, 1), 8, 420, (1, .56, .30), 4).visible_camera = False
+    if state != 'shut': area((0, L + 1, 2.5), (0, 0, 1), 8, 230, (1, .56, .30), 4).visible_camera = False
     return (0, -3.3, EYE + .1)
 
 def ending():
@@ -452,6 +493,8 @@ def ending():
     for sx in (-1, 1): box((3.1, 9, 1.2), (sx * 4.45, -4.0, -1.1), st, bev=.05)
     box((3.4, 5.2, 1.0), (4.6, 3.12, -.9), stone(PALE, (1.1, .8), tide=False), bev=.05)
     sea(-.12, 'mid', wind=.03)
+    rn = random.Random(3); q = [(rn.uniform(3.0, 6.2), rn.uniform(.8, 5.5), .10) for _ in range(120)]; q = [p for p in q if math.hypot(p[0] - 4.7, p[1] - 1.0) > .55 and math.hypot(p[0] - 4.4, p[1] - 3.2) > .5]; bells(q[:46], .42, 5, True); rosettes(q[46:84], .09, 6); plumes(q[84:], .26, 7)
+    vine(Matrix.Translation((7.4, -3.12, 3.8)), 1.8, 4.2, 800, 5); crack(Matrix.Translation((-7.3, -3.1, 0)), [(.2, 8), (-.2, 6), (.3, 4), (0, 1.5)], 9, 4, off=.04)
     cw = wood((.2, .13, .08)); M = Matrix.Translation((4.4, 3.2, .1)) @ Matrix.Rotation(.35 + math.pi, 4, 'Z'); before = set(bpy.data.objects)
     box((.5, .46, .05), (0, 0, .44), cw); box((.5, .05, .75), (0, .22, .46), cw); [box((.05, .05, .44), (x, y, 0), cw) for x in (-.21, .21) for y in (-.2, .2)]; box((.44, .4, .06), (0, 0, .49), cloth((.09, .14, .16)), bev=.03)
     for o in set(bpy.data.objects) - before: o.matrix_basis = M @ o.matrix_basis
@@ -460,7 +503,59 @@ def ending():
     heightfield(lambda X, Y: -6 + 17 * np.exp(-(((X + 46) / 6) ** 2 + ((Y - 95) / 9) ** 2) ** 2) * (.6 + .7 * fbm(X, Y, 9, 5, 3)) + 11 * np.exp(-(((X + 33) / 4) ** 2 + ((Y - 88) / 5) ** 2) ** 2) * (.6 + .7 * fbm(X, Y, 7, 5, 4)) + 14 * np.exp(-(((X - 52) / 8) ** 2 + ((Y - 105) / 8) ** 2) ** 2) * (.6 + .7 * fbm(X, Y, 8, 5, 6)), -70, 75, 60, 130, 300, 200, rock(), 'stacks')
     return (4.7, 1.0, .1 + EYE)
 
-ROOMS = dict(counting=(counting, ['shut', 'open']), belfry=(belfry_room, ['']), boatstair=(boatstair, ['0', '7']), ledge=(ledge, ['shut', 'open']), foundry=(foundry, ['tool', 'taken']),
+def undercroft(state='last'):
+    """what the island stands on"""
+    world(sun_el=5, strength=0, sun=False); b = bronze(.35, .3); b2 = bronze(.6, .36); dk = bronze(.8, .45); st = laid(PALE, False); pin = bronze(.05, .18, (.72, .47, .18)); rnd = random.Random(9)
+    def drum_(x, z, r, rows, y0=-9.0, y1=30.0, pins=True):
+        o = cyl(r, y1 - y0, (0, 0, 0), b if abs(x) < 6 else dk, seg=120); o.matrix_basis = Matrix.Translation((x, y0, z)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')
+        for k in range(int((y1 - y0) / 3.0)): o = lathe([(r - .02, -.09), (r + .07, -.09), (r + .07, .09), (r - .02, .09)], (0, 0, 0), b2, 120); o.matrix_basis = Matrix.Translation((x, y0 + 3.0 * k + .4, z)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')
+        if not pins: return
+        v, f = [], []; sg = -1 if x > 0 else 1
+        for i in range(int(16 / .22)):
+            y = -6.5 + i * .22
+            if min(abs(y - (y0 + 3.0 * k + .4)) for k in range(12)) < .13: continue
+            for j in range(rows):
+                a = (math.pi / 2 - sg * math.radians(6 + j * 3.6)) ; q = rnd.random()
+                if q > .52: continue
+                c = Vector((x + r * math.cos(a), y, z + r * math.sin(a))); d = Vector((math.cos(a), 0, math.sin(a))); u = Vector((0, 1, 0)); w = d.cross(u); m = len(v); n = 8
+                for h, rr in ((0, .024), (.055, .021), (.062, .012)): v += [tuple(c + d * h + (u * math.cos(t) + w * math.sin(t)) * rr) for t in np.linspace(0, 6.283, n, False)]
+                f += [(m + e * n + i_, m + e * n + (i_ + 1) % n, m + (e + 1) * n + (i_ + 1) % n, m + (e + 1) * n + i_) for e in range(2) for i_ in range(n)] + [tuple(range(m + 2 * n, m + 3 * n))]
+        mesh(v, f, 'pins', pin, True)
+    for x, z, r in ((-5.3, .5, 2.9), (5.3, .5, 2.9)): drum_(x, z, r, 26)
+    for x, z, r in ((-11.6, 1.0, 2.9), (11.6, 1.0, 2.9), (-18, 1.6, 2.9), (18, 1.6, 2.9), (-8.4, 5.8, 2.4), (8.4, 5.8, 2.4)): drum_(x, z, r, 0, pins=False)
+    # the walk: bronze lattice between the drums, worn bright down the middle
+    for sx in (-1, 1): tube([(sx * 1.75, -7, 0), (sx * 1.75, 5.2, 0)], .07, b2); rail([(sx * 1.75, -6.4, 0), (sx * 1.75, -1.8, 0)]) if sx < 0 else None
+    for k in range(-50, 40): 
+        y = k * .16; bw = bronze(.05, .22, (.55, .36, .16))
+        for d in (1, -1): p0, p1 = Vector((-1.75, y, -.01)), Vector((1.75, y + d * 3.5 * .577, -.01)); (p1.y < 5.3 and p1.y > -7.2 and p0.y < 5.3) and tube([tuple(p0), tuple(p1)], .014, bw, res=2)
+    for x in np.arange(-1.6, 1.65, .16): tube([(x, -7, .004), (x, 5.2, .004)], .012, bronze(.05, .22, (.55, .36, .16)), res=2)
+    # great ribs, triangular lacing overhead
+    for y in (-5.4, -1.2, 3.0, 7.2, 11.4, 15.6):
+        P = [(8.6 * math.cos(t), y, -1 + 7.6 * math.sin(t)) for t in np.linspace(.02, math.pi - .02, 40)]; tube(P, .20, b2, res=14)
+        for i in range(2, 38, 3): lathe([(.24, -.05), (.29, -.05), (.29, .05), (.24, .05)], P[i], b, 18)
+        if y < 15: 
+            for i in range(4, 36, 4): a = P[i]; c = P[min(39, i + 2)]; e = P[max(0, i - 2)]; [tube([a, (q[0], y + 4.2, q[2])], .05, dk, res=6) for q in (c, e)]
+    # the great wall: poured stone, one piece, the count cut across it
+    o = slab([(x, z) for x, z in [(-3.1, 0), (3.1, 0), (3.1, 3.6), (2.2, 4.5), (0, 4.9), (-2.2, 4.5), (-3.1, 3.6)]], .5, stone((.55, .49, .40), None, tide=False), Matrix.Translation((0, 6.0, -.2)) @ Matrix.Rotation(math.pi / 2, 4, 'X'), .05); tablet('count' if state != 'empty' else 'count0', 5.3, (0, 5.40, 1.35), 0, 60, base=(.44, .39, .31), thick=.10, depth=.05); box((5.6, .5, .5), (0, 5.3, -.2), st, bev=.04)
+    crack(Matrix.Translation((0, 5.48, 0)), [(-2.4, 4.0), (-2.1, 3.3), (-2.5, 2.9)], 4, 3, off=.02)
+    for i in range(11):   # lines of old writing, too worn to read
+        z = 4.05 - i * .10
+        if 2.95 < z: tube([(-1.7 + .3 * (i % 3), 5.492, z), (1.7 - .25 * (i % 4), 5.492, z)], .010, flat((.20, .17, .13), .95), res=2)
+    # small hands in the bronze
+    for i in range(12):
+        a = math.radians(158 - 5.5 * (i % 4) + rnd.uniform(-2, 2)); y = 1.6 + .30 * (i % 6) + rnd.uniform(-.05, .05); r = 2.93; c = Vector((5.3 + r * math.cos(a), y, .5 + r * math.sin(a))); d = Vector((math.cos(a), 0, math.sin(a))); u = Vector((0, 1, 0)); w = -d.cross(u); dm = flat((.028, .02, .014), .9); F = Matrix((u, w, d)).transposed().to_4x4(); F.translation = c + d * .004; s_ = .85; tw = rnd.uniform(-.5, .5)
+        ob = [slab([(.030 * math.cos(t) * s_, .034 * math.sin(t) * s_) for t in np.linspace(0, 6.283, 14, False)], .003, dm, None, 0)] + [tube([(.027 * math.sin(q) * s_, .030 * math.cos(q) * s_, .001), (L * math.sin(q) * s_, L * math.cos(q) * s_, .001)], .0075 * s_, dm, res=3) for q, L in ((-1.25, .058), (-.42, .080), (-.13, .088), (.15, .082), (.44, .068))]
+        for o in ob: o.matrix_basis = F @ Matrix.Rotation(tw, 4, 'Z') @ o.matrix_basis
+    # a desk somebody carried down here, papers, a dead lamp, and the way back up
+    table(1.1, .6, .8, (2.35, -.6, 0) if False else (1.28, -.6, 0), math.pi / 2); book((1.30, -.6, .8), -math.pi / 2 + .1, .34, .25); oil_lamp((1.36, -1.0, .8), 26, s=1.1); oil_lamp((-1.3, 4.7, 0), 60, s=1.6); oil_lamp((1.4, 4.75, 0), 60, s=1.6); seedling((-1.45, 3.7, 0), .8, 6)
+    ladder((0, -6.6, 0), (0, -7.4, 5.5), .5, b2); box((3.2, .4, 6), (0, -7.8, -.2), laid(LIME, False)); lamp((0, -6.6, 4.8), 40, (.8, .9, 1), .2)
+    for y in (0, 7, 14, 21): 
+        for x in (-8.4, 8.4): a = area((x, y, -2.2), (x * .8, y, 3), 3, 60, (.35, .75, .72)); a.visible_camera = False
+    for x in (-5.3, 5.3): a = area((x * .55, 12, 5.6), (x, 12, 0), 2.5, 45, (.45, .75, .8), 16); a.visible_camera = False
+    a = area((0, 0, 5.8), (0, .5, 0), 1.6, 26, (1, .72, .42), 6); a.visible_camera = False
+    return (0, -3.4, EYE)
+
+ROOMS = dict(undercroft=(undercroft, ['last', 'empty']), counting=(counting, ['shut', 'open']), belfry=(belfry_room, ['shut', 'open']), boatstair=(boatstair, ['0', '7']), ledge=(ledge, ['shut', 'open']), foundry=(foundry, ['tool', 'taken']),
              school=(school, ['shut', 'open']), reading=(reading, ['']), study=(study, ['']), gateroom=(gateroom, ['shut', 'open']), ending=(ending, ['']))
 def region_of(pts, eye, pad=1.2):
     us, vs = [], []
@@ -468,7 +563,7 @@ def region_of(pts, eye, pad=1.2):
         x, y, z = (p[i] - eye[i] for i in range(3)); us.append(.5 + math.atan2(x, y) / 2 / math.pi); vs.append(.5 - math.degrees(math.atan2(z, math.hypot(x, y))) / 2 / LAT)
     return max(0, min(us) - pad / 360), max(0, min(vs) - pad / 130), min(1, max(us) + pad / 360), min(1, max(vs) + pad / 130)
 def corners(x0, x1, y0, y1, z0, z1): return [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
-PATCH = {'counting:open': corners(2.0, 3.2, -1.2, .6, 0, 1.9), 'school:open': corners(1.3, 3.1, 2.9, 3.4, 0, 2.75), 'ledge:open': corners(-1.1, 1.1, 7.0, 7.8, 0.0, 0.0) and corners(-.95, .95, 7.0, 7.8, -2.6, -.05), 'foundry:taken': corners(2.95, 3.6, -.9, -.2, .8, 1.05)}
+PATCH = {'undercroft:empty': corners(-2.8, 2.8, 5.35, 5.5, 1.25, 2.9), 'belfry:open': corners(.6, 2.3, -.1, 1.25, -.02, .95), 'counting:open': corners(2.0, 3.2, -1.2, .6, 0, 1.9), 'school:open': corners(1.3, 3.1, 2.9, 3.4, 0, 2.75), 'ledge:open': corners(-1.1, 1.1, 7.0, 7.8, 0.0, 0.0) and corners(-.95, .95, 7.0, 7.8, -2.6, -.05), 'foundry:taken': corners(2.95, 3.6, -.9, -.2, .8, 1.05)}
 for k in range(14): PATCH[f'boatstair:{k}'] = corners(-2.45, 2.45, .2, 4.55, -5, -.35)
 if __name__ == '__main__':
     tide, names = sys.argv[1], sys.argv[2].split(',')

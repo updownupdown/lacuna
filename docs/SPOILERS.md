@@ -6,6 +6,34 @@ also the islanders' **zero**, their **silent beat**, the **top hour** of their c
 tide engine. Every system on the island is missing the same member. The hollow is not where the word was. The
 hollow *is* the word, written everywhere by the men sent to remove it.
 
+## What Thole really is
+Told slowly. Nothing at the harbour says any of it; the full truth is only in the undercroft, and the Warden's last note.
+
+- A people whose world was drowning could neither hold the water back nor find another shore. They built a store for what
+  they knew: bronze drums set with pins, turned by the tide, under a hill four days from the sea. Every pin is up, down or
+  absent, so everything is kept in threes, and everything is kept **three times** (stone, bronze, water).
+- Memory of that kind decays. At flood it reads, at ebb it writes, and at slack, when nothing moves, it **compares** the three
+  copies and mends the one that disagrees. Without a rest between, it cannot compare. That is why the pause mattered.
+- They left **eighty-one children and nine teachers**, the eldest child eleven. The operating procedure was taught as a song
+  (the Office of the Day). They told the children they would come back "when the sea is still", so that they would sleep.
+- They knew they would not. They set a **count**: fifteen places, one mark removed each tide, starting at fifteen ebbs
+  (-7,174,453, which is about 10,165 years). When the count is empty the sea will have begun to fall, and the keepers may go.
+- Ten thousand years later nobody knows any of this. The song is a prayer, the maintenance is a priesthood, 340 Wardens long.
+  The creed's third line, *slack keeps the leavers*, was the first thing written: it is the children's permission to go.
+- Ilfra found the great wall and read it. She told her father. He said she had it wrong. She left.
+- Marrec cut the word out when the count stood at its **last mark**. No slack, no comparison, no last tick. It has stood at
+  one ebb mark and fourteen hollows ever since. Mending the word lets it reach nothing, which was always the point.
+- The builders left their own names off the wall. That smooth place is the one gap on Thole that nobody cut.
+
+Order of clues: worn stairs and stone with no shell in it (Ilfra) > a bronze lattice wherever a wall has fallen, a warm
+grating that hums, seven bronze ribs on the west shore > a seed box with four thousand places (Ossel) > a buried barrel
+(Brannoch) > a chart with no sea on it (Warden's study) > the count (Marrec) > the great wall (undercroft) > the last note.
+
+**Optional undercroft**: set the belfry dial to its hacked-off top hour and pull the cord. Nothing rings, a hatch opens.
+Clues: Brannoch's "one hour the ringers never struck", Marrec's "under the bell tower".
+
+**The plants**: four kinds left of four thousand. The slackbloom opens only at slack (Ossel saw it; it is open at dusk).
+
 ## World bible
 **Thole** is a small limestone island with a drowned lagoon (the Basin). The sea leaves twice a day.
 The Tholen believed that whatever is kept once is lost, so everything that matters is *held three times*:
