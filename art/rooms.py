@@ -157,7 +157,7 @@ def slider_plate(n, loc, rot=0, state=0, pitch=.14, icons=None, rows=1, vert=Tru
     put(box((W, .03, .34), (0, 0, 0), b, bev=.01)); put(box((W - .06, .012, .008), (0, -.018, .166), iron(), bev=0))
     for i in range(n):
         x = (i - (n - 1) / 2) * pitch; put(box((.034, .012, .25), (x, -.012, .045), flat((.015, .013, .012), .7), bev=.004))
-        put(lathe([(0, 0), (.032, 0), (.036, .012), (.03, .03), (0, .036)], (x, -.018, .17 + state * .088), bronze(.02, .16, (.75, .48, .18)), 28, (math.pi / 2, 0, 0)))
+        put(lathe([(0, 0), (.032, 0), (.036, .012), (.03, .03), (0, .036)], (x, -.018, .17 + (state[i] if isinstance(state, (list, tuple)) else state) * .088), bronze(.02, .16, (.75, .48, .18)), 28, (math.pi / 2, 0, 0)))
 
 def chest(loc, rot=0, state=0, open_=False):
     M = Matrix.Translation(loc) @ Matrix.Rotation(rot, 4, 'Z'); before = set(bpy.data.objects); w = wood((.25, .16, .10), 'X'); i_ = iron()
@@ -173,9 +173,9 @@ def chest(loc, rot=0, state=0, open_=False):
             if st[0] == 'line': sl.line((1.1 + st[1] * .8, 1 + st[2] * .8), (1.1 + st[3] * .8, 1 + st[4] * .8), .07)
             else: sl.arc((1.1 + st[1] * .8, 1 + st[2] * .8), st[3] * .8, st[4], st[5], .07)
         z = .385 - r * .335
-        G.carved(sl, .27, (-.42, -.335, z + .02), base=(.55, .36, .16), depth=.004, thick=.01, edge=.004, metal=True, ink=(.05, .04, .03)); slider_plate(4, (.16, -.335, z - .02), 0, state)
+        G.carved(sl, .27, (-.42, -.335, z + .02), base=(.55, .36, .16), depth=.004, thick=.01, edge=.004, metal=True, ink=(.05, .04, .03)); slider_plate(4, (.16, -.335, z - .02), 0, state[r] if isinstance(state, (list, tuple)) else state)
     if open_:
-        for k in range(7): t = math.pi * (k + .5) / 7; box((1.3, .16, .05), (0, .52 + .20 * math.sin(t), .92 + .30 * math.cos(t)), w, (t, 0, 0), .006)
+        for k in range(7): t = math.pi * (k + .5) / 7; box((1.3, .16, .05), (0, .25 + .08 * math.sin(t), 1.0 + .30 * math.cos(t)), w, (t, 0, 0), .006)
     for o in set(bpy.data.objects) - before: o.matrix_basis = M @ o.matrix_basis
 _pics = None
 def json_pics():
@@ -203,7 +203,7 @@ def counting(state='shut', tilt=0):
     rnd = random.Random(1)
     for i in range(7): lathe([(.05, 0), (.09, .06), (.08, .16), (.05, .2)], (rnd.uniform(-1.4, 1.4), 3.32, 1.8), plaster((.45, .3, .2)), 24)
     tablet('ledger', 3.1, (-3.17, .3, 1.15), math.pi / 2, 74, thick=.12)
-    chest((2.72, -.3, 0), -math.pi / 2, 0, state == 'open')
+    chest((2.72, -.3, 0), -math.pi / 2, ((1, -1, 1, 0), (1, 1, -1, 1)) if state == 'open' else 0, state == 'open')
     if state == 'open': crank_geo((2.8, -.2, .72), (0, 1.4, 1.2))
     # hanging rope, hooks: three weights hooks plus a large empty one
     box((.06, .1, .06), (0, 0, 0), iron()).hide_render = True

@@ -57,7 +57,7 @@ def d_chest():
     for st in (0, -1, 1):
         with Part() as p: chest((0, 0, 0), 0, st)
         go(f'chest_{st}', None if st == 0 else allr); wipe(p.o)
-    chest((0, 0, 0), 0, 1, True); crank_geo((.12, .0, .72), (0, 1.5, .5)); go('chest_open'); RECT['all'] = allr; save('chest')
+    chest((0, 0, 0), 0, ((1, -1, 1, 0), (1, 1, -1, 1)), True); crank_geo((.12, .0, .72), (0, 1.5, .5)); go('chest_open'); RECT['all'] = allr; save('chest')
 
 def engine_face(lever, plug=True):
     b = bronze(.28, .3); s2 = stone(LIME, None); box((1.5, .6, 1.7), (.1, .56, -.85), s2, bev=.04)
