@@ -35,7 +35,7 @@ export const NODES = {
     { kind: 'go', to: 'stairs', at: [-22, 1, -1.8], r: 1.7 }, { kind: 'go', to: 'school', at: [-25, 23.4, -2.3], r: 1.7, door: 1 }, { kind: 'rub', key: 'mural', at: [-20.3, 6.75, -1.7], r: 1.6 },
     { kind: 'rub', key: 'open', at: [-29.66, 10.2, -.9], r: .8 }, { kind: 'rub', key: 'shut', at: [-29.25, 3.5, -.9], r: .8 }, { kind: 'rub', key: 'shut', at: [-20.56, 11.2, -.9], r: .75 }] },
   east: { eye: P(21.5, -8.6, 5.26), img: 'east', out: true, name: 'Below the headland', yaw: 1.3, spots: [
-    { kind: 'go', to: 'square', at: [8, -14.5, 5.3], r: 2.2 }, { kind: 'go', to: 'boatstair', at: [25.5, -11, 6.6], r: 1.4, door: 1 }, { kind: 'rub', key: 'boatdoor', at: [25.42, -11, 9.0], r: .85 },
+    { kind: 'go', to: 'square', at: [8, -14.5, 5.3], r: 2.2 }, { kind: 'go', to: 'boatstair', at: [25.5, -11, 6.6], r: 1.4, door: 1 }, { kind: 'rub', key: 'boatdoor', at: [25.26, -8.55, 7.1], r: 1.0 },
     { kind: 'go', to: 'wardendoor', at: [30.5, -6.2, 6.6], r: 1.7 }] },
   wardendoor: { eye: P(41.6, 13.6, 16.9), img: 'wardendoor', out: true, name: 'The Warden’s house', yaw: .7, spots: [
     { kind: 'go', to: 'east', at: [40.6, 6.4, 14.0], r: 2 }, { kind: 'rub', key: 'wardendoor', at: [44.2, 16.7, 19.95], r: .75 }, { kind: 'dev', key: 'clock', at: [46.16, 15.83, 18.45], r: .8 },

@@ -340,7 +340,7 @@ def signs():
     tablet('staff', 3.75, (-8.5, 7.2, -6.25), .0, 46, tide=True, thick=1.5, depth=.11); box((4.5, 2.6, .6), (-8.5, 8.0, 6.2), st, bev=.1); prism([(-2, 0), (2, 0), (0, 1.3)], 2.2, (-8.5, 8.0, 6.8), st, bev=.05)
     # the sun's path
     tablet('skyring', 1.35, (1.15, -20.35, QZ + .42), -.75, 70, tilt=-.5)
-    tablet('boatdoor', 2.3, (25.42, -11, QZ + 3.35), -math.pi / 2, 60)
+    tablet('boatdoor', 2.0, (25.26, -8.55, QZ + 1.45), -math.pi / 2, 70, thick=.3)
     # the street
     box((.5, 3.95, 3.5), (-20.0, 6.75, -3.7), stone(LIME, (1.1, .42)), bev=.05); box((.8, 4.2, .3), (-20.0, 6.75, -.2), st, bev=.05)
     tablet('mural', 3.7, (-20.28, 6.75, -2.55), -math.pi / 2, 60, tide=True)
@@ -361,7 +361,7 @@ def signs():
     for j in range(7):
         for m in (-1, 0, 1): q = c + d * (4.9 + j * .72) + t * m * 1.0; box((.96, .69, .5), (q.x, q.y, z - .33 + .02 * ((j * 7 + m) % 3)), pv, (0, 0, R), .04)
     p = c + d * 4.0; voussoirs(1.3, 2.5, .7, tuple(p), st, (0, 0, R), .3, 9); door(1.28, 2.48, tuple(p + d * .06), (0, 0, R)); box((2, 1.3, .3), tuple(p + d * .7 + Vector((0, 0, -.1))), st, (0, 0, R), .04)
-    tablet('wardendoor', 1.7, tuple(p + d * .3 + Vector((0, 0, 2.95))), R, 60)
+    CLEAR.append((p + d * .3 + Vector((0, 0, 3.2)), 1.0)); tablet('wardendoor', 1.7, tuple(p + d * .3 + Vector((0, 0, 2.95))), R, 60)
     a2 = a + .5; d2 = Vector((math.cos(a2), math.sin(a2), 0)); dial(.62, tuple(c + d2 * 4.25 + Vector((0, 0, 1.75))), (0, 0, a2 + math.pi / 2))
     # the creed beside the Mouth with three empty sockets
     box((5.4, 3.2, .7), (-5.15, 53.9, -.56), stone(PALE, (1.6, .7)), bev=.06)

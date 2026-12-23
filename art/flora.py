@@ -31,6 +31,8 @@ def discs(C, D, R, mat, name='leaf', k=6, cup=.18, split=0.0, seed=0, tip=None, 
     P = np.stack(v, 1).reshape(-1, 3); m = k + 1; b = (np.arange(n) * m)[:, None]; F = np.concatenate([np.concatenate([b, b + 1 + i, b + 1 + (i + 1) % k], 1) for i in range(k)]).astype(np.int32)
     me = bpy.data.meshes.new(name); me.vertices.add(len(P)); me.vertices.foreach_set('co', P.ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, 3, dtype=np.int32)); me.update(calc_edges=True); return isplant(link(me, name, mat, smooth=True))
 
+CLEAR = []   # (centre, radius): writing that no leaf may grow across
+def seen(p): return all((Vector(p) - Vector(c)).length > r for c, r in CLEAR)
 _tree = {}
 def tree(loc, s=1.0, rot=0, seed=0, H=3.0, spread=3.1, n=15000, props=True, bare=False, court=True, clear=None):
     """a keeping tree: three stems grown into one, level shelves of coin leaves"""
@@ -119,6 +121,8 @@ def vine(M, w, h, n=900, seed=0, mat=None, sz=.05, hang=True, flowers=.02):
         if len(P) > 2: paths.append((P, r))
     tot = sum(len(P) for P, _ in paths) or 1; per = n * 1.25 / tot; W = lambda p: M @ Vector(p)
     for P, r in paths:
+        k = next((i for i, p in enumerate(P) if not seen(W(p[:3]))), len(P)); P = P[:k]
+        if len(P) < 2: continue
         q = [tuple(W(p[:3])) for p in P]; o = tube(q, r * .8, st if r > .009 else gs, res=2)
         for sp, p in zip(o.data.splines[0].points, P): sp.radius = max(.25, 1 - .8 * p[3])
         isplant(o); clump = rnd.random() * 9
@@ -129,7 +133,7 @@ def vine(M, w, h, n=900, seed=0, mat=None, sz=.05, hang=True, flowers=.02):
                 if u < flowers: F.append((tuple(c), d, k))
                 elif u < flowers + .07: X.append((tuple(c), d, k * .8))
                 else: C.append((tuple(c), d, k))
-    A = lambda L, i: np.array([l[i] for l in L], float)
+    C, X, F = ([l for l in L if seen(l[0])] for L in (C, X, F)); A = lambda L, i: np.array([l[i] for l in L], float)
     if C: discs(A(C, 0), A(C, 1), A(C, 2), mat or thin((.075, .13, .05), (.34, .39, .14), .5), 'vine', 9, .2, 0, seed)
     if X: discs(A(X, 0), A(X, 1), A(X, 2), thin((.24, .13, .05), (.50, .33, .14), .4), 'vdead', 9, .4, 0, seed + 7, .9)
     if F: discs(A(F, 0), A(F, 1), A(F, 2) * .9, PETAL(), 'vf', 6, .5, 0.01, seed + 3)

@@ -8,4 +8,4 @@ if __name__ == '__main__':
     s = reset(); build('high', 1.8); s.view_layers[0].material_override = aux_mat(); s.cycles.use_denoising = False; s.cycles.use_adaptive_sampling = False; s.render.filter_size = .01; s.cycles.pixel_filter_type = 'BOX'; s.cycles.filter_width = .01
     s.cycles.max_bounces = 0
     w = bpy.data.worlds.new('k'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
-    for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else NODES): x, y, z = NODES[n]; pano((x, y, z + EYE)); render('aux_' + n)
+    for n in (sys.argv[1].split(',') if len(sys.argv) > 1 else NODES): x, y, z = NODES[n]; pano((x, y, z + EYE)); from age import age_all; back = age_all((x, y, z + EYE), 26, 1.0); render('aux_' + n); back()
