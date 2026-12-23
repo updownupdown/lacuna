@@ -87,7 +87,7 @@ export function openDevice(key, ctx) {
     b.onclick = () => { if (busy) return; busy = true; const ds = [...S[key]], ms = A.song(ds, .62, i => { if (shut) return; cells.forEach((c, j) => c.classList.toggle('sel', j === i)); });
       later(() => { cells.forEach(c => c.classList.remove('sel')); busy = false; const w = G.crank(S, key); saved();
         if (w === 'solved') { A.open(); if (key === 'drum8') { close(); ctx.finale(); } else { ctx.refresh(); ctx.say('The bronze door gives a long, low answer, and opens.'); later(close, 2300); } }
-        else if (w === 'no') { if (key === 'drum8') { A.grind(1.1, .4, 90); ctx.say('The gate strains, shudders, and holds.'); } else A.knock(.1); } }, ms + 250); };
+        else if (w === 'no') { if (key === 'drum8') { A.grind(1.1, .4, 90); ctx.say('The gate strains, shudders, and holds.'); } else { A.knock(.1); ctx.say('The door hears it out, and does not answer.'); } } }, ms + 250); };
   }
   if (key === 'hours' || key === 'clock') {
     base('dial_base'); const [cx, cy] = R.c, names = key === 'clock' ? [['hand_down', 1], ['hand_up', 0]] : [['hand_one', 0]], hs = [];
@@ -104,8 +104,8 @@ export function openDevice(key, ctx) {
   }
   if (key === 'tanks') {
     base('tanks_0'); preload([...Array(14)].map((_, i) => `${D}tanks_${i}.webp${Q}`)); const n = ['A', 'B', 'C'], full = [0, 0, 1, 1], sets = n.map(k => slot(R[k], full)), show = () => sets.forEach((f, i) => f(`tanks_${S.tanks[i]}`)); show();
-    let from = null; const hs = n.map((k, i) => hit(R[k], () => { A.tick(600, .04, .1); if (from === null) { if (!S.tanks[i]) return ctx.say('It is empty.'); from = i; hs[i].classList.add('sel'); return; }
-      hs[from].classList.remove('sel'); const f = from; from = null; if (f === i) return; const w = G.pour(S, f, i); if (w === 'none') return ctx.say('It will not take any more.'); A.pourS(); later(show, 350); ctx.refresh(); saved(); if (w === 'level') later(() => ctx.say('The boat comes level with the doorway.'), 900); }, ['The shaft', 'The tall tank', 'The short tank'][i]));
+    let from = null; const told = {}, hs = n.map((k, i) => hit(R[k], () => { A.tick(600, .04, .1); if (from === null) { if (!S.tanks[i]) return ctx.say('It is empty.'); from = i; hs[i].classList.add('sel'); return; }
+      hs[from].classList.remove('sel'); const f = from; from = null; if (f === i) return; const w = G.pour(S, f, i); if (w === 'none') return ctx.say('It will not take any more.'); if (w === 'still') return ctx.say('The water in the tall tank does not stir.'); A.pourS(); later(show, 350); ctx.refresh(); saved(); if (w === 'refilled' && !told.r) { told.r = 1; later(() => ctx.say('The tall tank is brim full again before the pipe stops knocking.'), 900); } if (w === 'drained' && !told.d) { told.d = 1; later(() => ctx.say('It goes in, and it is gone. The tall tank stands empty.'), 900); } if (w === 'level') later(() => ctx.say('The boat comes level with the doorway.'), 900); }, ['The shaft', 'The tall tank', 'The short tank'][i]));
     const p = el('div', 'act', st); p.textContent = 'Tap where the water leaves, then where it goes'; Object.assign(p.style, { left: '50%', bottom: '2.5%', transform: 'translateX(-50%)', pointerEvents: 'none', fontSize: '.95rem', whiteSpace: 'nowrap', transition: 'opacity .6s' }); setTimeout(() => p.style.opacity = 0, 4500);
   }
   return close;

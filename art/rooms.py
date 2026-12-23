@@ -244,9 +244,9 @@ def belfry_room(hand=0):
 U = .34            # metres per mark in the boat stair
 def cave_mat(): return rock(tide=False, base=(.34, .30, .25))
 
-def boatstair(lvl='0', at='balcony', door_='shut'):
+def boatstair(lvl='0', at='balcony', door_='shut', vb=None, vc=None):
     """a rock shaft holding a boat; two bronze tanks beside it. The shaft floor is z = -5."""
-    k = int(lvl); world(sun_el=40, sun_az=200, strength=.16, sun=False); st = stone(PALE, (1.1, .45)); cop = stone(LIME, None)
+    vb, vc = (int(lvl[1:]) if lvl[0] == q else None for q in 'bc') if lvl[0] in 'bc' else (vb, vc); k = 0 if lvl[0] in 'bc' else int(lvl); world(sun_el=40, sun_az=200, strength=.16, sun=False); st = stone(PALE, (1.1, .45)); cop = stone(LIME, None)
     # shaft 5 x 6, floor -5, mouth at z 0; walls carry on up
     F = -5.0; wet = stone((.34, .33, .27), (1.1, .45), rough=.45)
     for (sx, sy, ln, rot) in ((0, 1, 9, 0), (-1, 0, 7.4, math.pi / 2), (1, 0, 7.4, -math.pi / 2)):
@@ -274,7 +274,7 @@ def boatstair(lvl='0', at='balcony', door_='shut'):
     if k and not os.environ.get('DRY'):
         me = bpy.data.meshes.new('w'); me.from_pydata([(-2.5, -1.3, 0), (2.5, -1.3, 0), (2.5, 4.6, 0), (-2.5, 4.6, 0)], [], [(0, 1, 2, 3)]); me.update(); link(me, 'w', water('high', .08), (0, 0, F + k * U + .14)).pass_index = 7
     # bronze tanks with float gauges
-    for name, cap, x, v in (('capB', 8, -3.55, min(k, 8) if at == 'device' else 8), ('capC', 5, 3.55, min(k, 5) if at == 'device' else 5)):
+    for name, cap, x, v in (('capB', 8, -3.55, min(k, 8) if at == 'device' else 8 if vb is None else vb), ('capC', 5, 3.55, min(k, 5) if at == 'device' else 5 if vc is None else vc)):
         H = cap * U + .3; b = bronze(.55, .34); lathe([(.72, 0), (.74, .06), (.66, .1), (.66, H - .1), (.74, H - .05), (.74, H), (.60, H), (.60, .2), (0, .2)], (x, 3.4, 0), b, 48)
         for zz in (H * .33, H * .66): lathe([(.66, -.03), (.70, -.03), (.70, .03), (.66, .03)], (x, 3.4, zz), bronze(.1, .25), 48)
         sl = x / abs(x); gx = x - sl * .1
@@ -284,10 +284,15 @@ def boatstair(lvl='0', at='balcony', door_='shut'):
         tablet(name, .62, (x + sl * .28, 2.68, H * .5), 0, 60, base=(.55, .37, .17), metal=True)
         tube([(x, 3.4, .1), (x, 2.55, .12), (x * .8, 1.6, .12), (sl * 2.75, .9, .12), (sl * 2.4, .9, -.3), (sl * 2.4, .9, -1.2)], .085, bronze(.7, .4))
     tube([(-3.55, 4.1, .4), (-3.55, 4.42, 1.2), (-3.55, 4.42, 3.9), (3.55, 4.42, 3.9), (3.55, 4.42, 1.2), (3.55, 4.1, .4)], .085, bronze(.7, .4))
+    # a pipe far too big for the job, straight out through the rock to the sea, and the sign that says so
+    bz = bronze(.75, .42); tube([(-3.62, 3.2, .62), (-3.62, 2.35, .62), (-4.5, 2.2, .62)], .19, bz, res=10)
+    for p_, r_ in (((-4.17, 2.26, .62), .33), ((-3.62, 2.72, .62), .27)): lathe([(.19, -.05), (r_, -.05), (r_, .05), (.19, .05)], p_, bronze(.6, .35), 28, (0, math.pi / 2, .15) if r_ > .3 else (math.pi / 2, 0, 0))
+    for q in range(8): a_ = q * math.pi / 4; lathe([(0, 0), (.028, 0), (.028, .03), (0, .035)], (-4.11, 2.26 + .27 * math.cos(a_), .62 + .27 * math.sin(a_)), iron(), 6, (0, math.pi / 2, 0))
+    tablet('seamark', .95, (-4.12, 1.55, 1.55), math.pi / 2, 70, thick=.1)
     oil_lamp((-2.75, -1.6, .0), 30, s=1.6); alcove(door_)
     return (0, -2.2, EYE + .05) if at != 'ledge' else (0, 3.9, z7 + .12 + EYE - .1)
 
-def drum(n, loc, rot=0, state=0, r=.17, pitch=.17, crank=True):
+def drum(n, loc, rot=0, state=0, r=.17, pitch=.17, crank=True, sign=False):
     """a pinned cylinder: n beats, pin on the upper track, the lower track, or none"""
     M = Matrix.Translation(loc) @ Matrix.Rotation(rot, 4, 'Z'); before = set(bpy.data.objects); W = n * pitch + .16; b = bronze(.12, .24, (.56, .36, .15)); wd = wood((.22, .14, .09), 'X')
     box((W + .3, .5, .1), (0, 0, 0), wd, bev=.012)
@@ -299,10 +304,11 @@ def drum(n, loc, rot=0, state=0, r=.17, pitch=.17, crank=True):
         for tr in (1, -1):
             a = math.radians(180 - tr * 24); c = Vector((x, r * math.cos(a), .42 + r * math.sin(a))); d = Vector((0, math.cos(a), math.sin(a)))
             hole = lathe([(0, .001), (.017, .001), (.021, .004), (.021, -.004)], (0, 0, 0), flat((.012, .01, .008), .8), 20); hole.matrix_basis = Matrix.Translation(c) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-            if state == tr: p = lathe([(0, 0), (.015, 0), (.015, .05), (.027, .056), (.027, .07), (0, .078)], (0, 0, 0), bronze(0, .12, (.85, .56, .2)), 22); p.matrix_basis = hole.matrix_basis.copy()
+            if (state[i] if isinstance(state, (list, tuple)) else state) == tr: p = lathe([(0, 0), (.015, 0), (.015, .05), (.027, .056), (.027, .07), (0, .078)], (0, 0, 0), bronze(0, .12, (.85, .56, .2)), 22); p.matrix_basis = hole.matrix_basis.copy()
     for tr, big in ((1, .072), (-1, .115)): z = .42 + tr * .19 + (.05 if tr > 0 else -.13); bell((-W / 2 - .28, -.05, .48 if tr > 0 else .1), big)
     for sx in (-1, 1): prism([(-.05, 0), (.05, 0), (.05, .1), (-.05, .1)], .04, (sx * (W / 2 + .07), -.2, .7), b, bev=.004)
     box((W + .3, .12, .07), (0, .1, .74), wd, bev=.01)
+    if sign: sl = G.from_inscr('open', 90); G.carved(sl, .30, (-W / 2 + .05, .02, .80), base=(.58, .40, .19), depth=.008, thick=.03, edge=.004, metal=True)
     if crank: tube([(W / 2 + .11, 0, .42), (W / 2 + .26, 0, .42), (W / 2 + .26, -.16, .36)], .016, iron()); tube([(W / 2 + .26, -.16, .36), (W / 2 + .38, -.16, .36)], .021, wood())
     for o in set(bpy.data.objects) - before: o.matrix_basis = M @ o.matrix_basis
 
@@ -432,6 +438,11 @@ def study():
     for r, ax in ((.48, 0), (.42, 1), (.36, 2)):
         pts = [((r * math.cos(q), 0, r * math.sin(q)), (r * math.cos(q), r * math.sin(q) * .95, r * math.sin(q) * .3), (0, r * math.cos(q), r * math.sin(q)))[ax] for q in np.linspace(0, 2 * math.pi, 48, False)]; tube([tuple(cc + Vector(q)) for q in pts], .011, b, cyclic=True)
     lathe([(.15 * math.cos(q), .15 * math.sin(q)) for q in np.linspace(-math.pi / 2, math.pi / 2, 16)], tuple(cc), flat((.05, .16, .19), .15), 32); lathe([(.05 * math.cos(q), .05 * math.sin(q)) for q in np.linspace(-math.pi / 2, math.pi / 2, 12)], tuple(cc + Vector((.42, 0, .23))), flat((.8, .78, .7), .5), 24)
+    B_ = Matrix.Translation((2.55, -.95, 0)) @ Matrix.Rotation(-1.92, 4, 'Z'); had = set(bpy.data.objects); box((1.75, .5, .06), (0, 0, .70), wood((.24, .16, .10), 'X')); [box((.08, .42, .70), (x, 0, 0), wood((.24, .16, .10))) for x in (-.75, .75)]; new = set(bpy.data.objects) - had
+    for o in new: o.matrix_basis = B_ @ o.matrix_basis
+    had = set(bpy.data.objects); drum(8, (2.55, -.95, .76), -1.92, [1, -1, -1, 1, 1, 0, -1, 0], crank=False, sign=True)
+    for o in set(bpy.data.objects) - had: o['keep'] = 1
+    window_light((1.2, -1.6, 3.0), (2.5, -.95, 1.1), .5, .5, 16)
     # wall where the word was written and scraped out, over and over
     t = math.radians(62); sl = G.Slab(9, 9, 60, 5); rnd = random.Random(6)
     for i in range(4):
@@ -468,7 +479,7 @@ def gateroom(state='shut'):
         for k in (2.0, 3.9, 5.5): t = tube([(sg * k * math.cos(a), -.22, k * math.sin(a) + .04) for a in np.linspace(0, math.pi / 2, 20)], .075, g2); t.matrix_basis = H
         for a in (22, 45, 68): t = tube([(0, -.22, 0), (sg * 5.5 * math.cos(math.radians(a)), -.22, 5.5 * math.sin(math.radians(a)))], .06, g2); t.matrix_basis = H
     # the barrel that sings the gate
-    box((2.3, .8, .82), (0, -1.75, .1), stone(LIME, (.8, .4)), bev=.04); drum(8, (0, -1.75, .92), 0, 0)
+    box((2.3, .8, .82), (0, -1.75, .1), stone(LIME, (.8, .4)), bev=.04); drum(8, (0, -1.75, .92), 0, 0, sign=True)
     for x, r in ((-3.6, .85), (3.6, .52)):
         bell((x, -1.6, 2.6 if r > .6 else 3.0), r); tube([(x, -1.6, 2.6 + r * 1.9 if r > .6 else 3.0 + r * 1.9), (x, -1.6, 5.0)], .05, iron()); tube([(x, -1.65, 2.5), (x * .5, -1.75, 1.6), (x * .32, -1.75, 1.5)], .012, cloth((.45, .36, .22)))
     # back wall with the inner doors standing open
@@ -564,6 +575,8 @@ def region_of(pts, eye, pad=1.2):
     return max(0, min(us) - pad / 360), max(0, min(vs) - pad / 130), min(1, max(us) + pad / 360), min(1, max(vs) + pad / 130)
 def corners(x0, x1, y0, y1, z0, z1): return [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
 PATCH = {'undercroft:empty': corners(-2.8, 2.8, 5.35, 5.5, 1.25, 2.9), 'belfry:open': corners(.6, 2.3, -.1, 1.25, -.02, .95), 'counting:open': corners(2.0, 3.2, -1.2, .6, 0, 1.9), 'school:open': corners(1.3, 3.1, 2.9, 3.4, 0, 2.75), 'ledge:open': corners(-1.1, 1.1, 7.0, 7.8, 0.0, 0.0) and corners(-.95, .95, 7.0, 7.8, -2.6, -.05), 'foundry:taken': corners(2.95, 3.6, -.9, -.2, .8, 1.05)}
+for k in range(9): PATCH[f'boatstair:b{k}'] = corners(-3.8, -3.1, 2.55, 2.75, .02, 3.2)
+for k in range(6): PATCH[f'boatstair:c{k}'] = corners(3.1, 3.8, 2.55, 2.75, .02, 2.2)
 for k in range(14): PATCH[f'boatstair:{k}'] = corners(-2.45, 2.45, .2, 4.55, -5, -.35)
 if __name__ == '__main__':
     tide, names = sys.argv[1], sys.argv[2].split(',')

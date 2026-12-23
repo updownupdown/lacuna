@@ -37,21 +37,24 @@ const goods = Object.keys(L.GOODS), ws = Object.keys(L.WEIGHTS), all = [...ws, .
 }
 assert.equal(L.CHEST.length, 8); say('chest', L.CHEST, 3 ** 8, 'combinations');
 
-// 4. boat stair: BFS
+// 4. boat stair: the tall tank follows the tide. No single tide can do it, one turn of the tide can, and nobody can get stuck
 {
-  const adj = [[0, 1], [1, 0], [0, 2], [2, 0], [1, 2], [2, 1]];
-  const bfs = st => { const d = new Map([[st.join(), { n: 0, ways: 1, path: [] }]]), q = [st];
+  const adj = [[0, 1], [1, 0], [0, 2], [2, 0], [1, 2], [2, 1]], turn = t => t === 'high' ? 'low' : 'high';
+  const next = ([a, b, c, t, k]) => [...adj.map(([i, j]) => [[...L.pour([a, b, c], i, j, t), t, k], 'ABC'[i] + '>' + 'ABC'[j]]), [[a, L.seaTank(turn(t), b), c, turn(t), k + 1], 'tide']];
+  const bfs = (st, turns) => { const d = new Map([[st.join(), { n: 0, ways: 1, path: [] }]]), q = [st];
     while (q.length) { const s = q.shift(), c = d.get(s.join());
-      for (const [i, j] of adj) { const n = L.pour(s, i, j), k = n.join(); if (k === s.join()) continue;
-        if (!d.has(k)) { d.set(k, { n: c.n + 1, ways: 0, path: [...c.path, [i, j]] }); q.push(n); }
+      for (const [n, l] of next(s)) { const k = n.join(); if (k === s.join() || n[4] > turns) continue;
+        if (!d.has(k)) { d.set(k, { n: c.n + 1, ways: 0, path: [...c.path, l] }); q.push(n); }
         if (d.get(k).n === c.n + 1) d.get(k).ways += c.ways; } } return d; };
-  const from = bfs(L.TANKS.start);
-  const goal = ([k]) => +k.split(',')[0] === L.TANKS.ledge;
-  const hits = [...from].filter(goal), best = Math.min(...hits.map(h => h[1].n));
-  const short = hits.filter(h => h[1].n === best);
-  assert.equal(short.length, 1); assert.equal(short[0][1].ways, 1); assert.equal(best, 7);
-  for (const k of from.keys()) assert([...bfs(k.split(',').map(Number))].some(goal), 'dead end at ' + k);
-  say('boat', short[0][1].path.map(([i, j]) => 'ABC'[i] + '>' + 'ABC'[j]).join(' '), 'of', from.size, 'states');
+  const goal = ([k]) => +k.split(',')[0] === L.TANKS.ledge, sea = t => [L.TANKS.start[0], L.seaTank(t, 0), L.TANKS.start[2], t, 0];
+  for (const t of ['high', 'low']) assert(![...bfs(sea(t), 0)].some(goal), 'one tide must not be enough: ' + t);
+  assert(![...bfs(sea('low'), 1)].some(goal), 'starting at ebb needs the flood first');
+  const hits = [...bfs(sea('high'), 1)].filter(goal), best = Math.min(...hits.map(h => h[1].n)), short = hits.filter(h => h[1].n === best);
+  assert.equal(short.length, 1); assert.equal(short[0][1].ways, 1); say('boat', short[0][1].path.join(' '));
+  // from anything a player can do, the ledge is still two turns of the tide away at most, and at slack the sea tank stands still
+  const all = new Set([...bfs(sea('high'), 4).keys(), ...bfs(sea('low'), 4).keys()].map(k => k.split(',').slice(0, 4).join()));
+  for (const k of all) { const [x, y, z, t] = k.split(','); assert([...bfs([+x, +y, +z, t, 0], 2)].some(goal), 'dead end at ' + k); }
+  for (const [i, j] of adj) if (i === 1 || j === 1) assert.deepEqual(L.pour([7, 8, 3], i, j, 'slack'), [7, 8, 3]);
 }
 
 // 3, 8. composing: one answer in 18^3
@@ -75,5 +78,12 @@ assert.equal(L.value(L.BELL), 56); assert(L.BELL.includes(0));
 {
   let n = 0; for (let c = 0; c < 3 ** 8; c++) { let t = c; const b = []; for (let i = 0; i < 8; i++) { b.push(t % 3 - 1); t = Math.floor(t / 3); } if (L.songOk(b)) n++; }
   assert.equal(n, 4); assert(!L.songOk([1, -1, 1, -1, 1, -1, 1, -1]));
+}
+// 9b. the three spoiled copies give back the song beat by beat, no copy alone is right, and no two of them are enough
+{
+  const C = Object.values(L.COPIES), agree = cs => L.SONG.map((_, i) => { const v = cs.map(c => c[i]).filter(x => x !== null), m = v.filter(x => v.filter(y => y === x).length > 1); return m.length ? m[0] : null; });
+  assert.deepEqual(agree(C), L.SONG); for (const c of C) assert(!L.same(c, L.SONG));
+  for (let i = 0; i < 8; i++) assert.equal(C.filter(c => c[i] !== L.SONG[i]).length, 1, 'exactly one copy is spoiled at beat ' + (i + 1));
+  for (let k = 0; k < 3; k++) { const two = C.filter((_, j) => j !== k); assert(L.SONG.some((_, i) => two[0][i] !== two[1][i])); }
 }
 console.log('all puzzle proofs hold');

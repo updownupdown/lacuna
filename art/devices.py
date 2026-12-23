@@ -18,8 +18,11 @@ class Part:
 def save(dev): json.dump(RECT, open(f'{OUT}/{dev}.rects.json', 'w'), indent=0); RECT.clear()
 def go(name, r=None):
     if os.environ.get('SKIP') and os.path.exists(f'{OUT}/{name}.exr'): return
+    from age import age_all
+    c = bpy.context.scene.camera; back = age_all(tuple(c.matrix_world.translation), 9, float(os.environ.get('FINE', .55)), True)
     if r: x0, y0, x1, y1 = r; render(name, (x0, 1 - y1, x1, 1 - y0))
     else: render(name)
+    back()
 
 def d_scale():
     world(strength=.12, sun=False); W = painted()
@@ -120,7 +123,7 @@ def d_drum(n):
         x = (i - (n - 1) / 2) * pitch; rect(f's{i}', [(x - .083, -.17, .26), (x + .083, -.17, .62)])
     W = n * pitch + .16; rect('crank', [(W / 2 + .1, 0, .1), (W / 2 + .5, 0, .62)]); allr = [RECT['s0'][0], RECT['s0'][1], RECT[f's{n - 1}'][2], RECT['s0'][3]]
     for st in (0, 1, -1):
-        with Part() as p: drum(n, (0, 0, 0), 0, st, pitch=pitch)
+        with Part() as p: drum(n, (0, 0, 0), 0, st, pitch=pitch, sign=n == 8)
         go(f'drum{n}_{st}', None if st == 0 else allr); wipe(p.o)
     RECT['all'] = allr; save(f'drum{n}')
 

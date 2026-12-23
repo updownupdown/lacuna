@@ -78,8 +78,11 @@ finally wrote to a restorer of inscriptions: *somebody has cut a word out of my 
 3. **Reading room door** (3 composing stones: 6 roots x 3 positions). Carvings: a boat tied at the quay, a figure on a
    half-open door's sill, the sun on the horizon. Answer: boat-across, door-across, light-across. Two of these are
    shown nowhere and must be built by rule.
-4. **Boat stair** (tanks 13, 8, 5; start 0, 8, 5). The ledge is at 7 `+-+`. Unique shortest answer, 7 pours:
-   C>A B>C C>A B>C A>B B>C C>A, see `tests/proofs.mjs`, which prints it. Always reversible, so never stuck.
+4. **Boat stair** (tanks 13, 8, 5; start 0, 8, 5). The ledge is at 7 `+-+`. The tall tank (8) is open to the sea by a
+   great pipe: it fills itself at flood, empties itself at ebb, and at slack it only keeps what it has. 7 cannot be
+   reached on one tide. Shortest, from flood: C>A B>C C>A B>C, go and turn the tide to ebb, A>B C>A.
+   Evidence: the pipe through the wall, the sign beside it (flood gives / ebb takes), the gauge that is always full or
+   always empty when you come back, and the message when a poured tank refills or drains. Never stuck: see the proofs.
 5. **Foundry door** (drum with 5 beats). Weight of the great bell = copper kept + tin kept.
    Ledger: copper 44 given, 7 taken back; tin 19 given, 0 taken. 37 + 19 = 56 `-+0-+` = low, high, silence, low, high.
 6. **Warden's clock** (two hands, 27 hours). Almanac: flood starts at -4 on day 1 and moves 2 a day; ebb is 7 after
@@ -90,4 +93,10 @@ finally wrote to a restorer of inscriptions: *somebody has cut a word out of my 
 8. **The Mouth's creed**. Line 1 `flood gives the living`, line 2 `ebb takes the drowned`, line 3 chiselled away everywhere.
    Answer: water-across, hand-across, person-across: `slack keeps the leavers`.
 9. **The gate song** (barrel, 8 beats). `H . L . H . L .` two floods and two ebbs a day with a pause between each.
+   Nobody wrote it down. Three spoiled copies of it survive: stone (tablet on the quay), bronze (the old barrel in the
+   Warden's study) and water (the row of little gates in the drowned street). Each beat was spoiled in at most one copy,
+   so where two agree they mend the third, which is what the Office has told the player to do since the first room.
+   Known copies (H 1, L -1, silence 0, broken away ?): stone `1 0 -1 0 1 ? ? ?`, bronze `1 -1 -1 1 1 0 -1 0`,
+   water `0 0 1 0 -1 0 -1 0`. No two copies are enough on their own (`tests/proofs.mjs`). Check on the answer: it is the only one of the
+   candidates with the pauses, which is the whole story. Rubbings can be kept to hand and laid one above the other.
    The barrel is a loop, so any rotation is accepted. The Warden's version is H L H L H L H L.

@@ -224,6 +224,15 @@ def rock(tide=True, base=(.47, .395, .30)):
     wide = q.noise(.045, 6, .62, p); col = q.mix(1, col, q.ramp(wide, [(.34, (.55, .50, .45)), (.52, (.95, .92, .88)), (.68, (1.12, 1.0, .82))]), 'MULTIPLY')
     dr = q.add('Mapping'); dr.inputs['Scale'].default_value = (.9, .9, .055); q.l.new(p, dr.inputs['Vector']); col = q.mix(q.ramp(q.noise(1, 7, .68, dr.outputs[0]), [(.50, (0, 0, 0)), (.70, (.72,) * 3)]), col, (.115, .095, .07))
     h = q.math('ADD', q.math('MULTIPLY', s1, .8), q.math('ADD', q.math('MULTIPLY', f, .5), q.math('MULTIPLY', ff, .12)))
+    # split along its beds and joints, eaten back in bands, stained where water has run for longer than anyone has watched
+    def edge(scale, stretch, w):
+        m = q.add('Mapping'); m.inputs['Scale'].default_value = (scale, scale, scale * stretch); wv = q.add('VectorMath', operation='ADD'); nn = q.add('TexNoise'); nn.inputs['Scale'].default_value = .9; nn.inputs['Detail'].default_value = 6; q.l.new(p, nn.inputs['Vector']); sc = q.add('VectorMath', operation='SCALE'); sc.inputs[3].default_value = 1.6; q.l.new(nn.outputs[1], sc.inputs[0]); q.l.new(p, wv.inputs[0]); q.l.new(sc.outputs[0], wv.inputs[1]); q.l.new(wv.outputs[0], m.inputs['Vector'])
+        v = q.add('TexVoronoi', feature='DISTANCE_TO_EDGE'); v.inputs['Scale'].default_value = 1; q.l.new(m.outputs[0], v.inputs['Vector']); return q.ramp(v.outputs['Distance'], [(0, (1, 1, 1)), (w, (0, 0, 0))])
+    c1 = edge(.34, 2.4, .045); c2 = edge(1.3, 2.0, .06); cm = q.ramp(q.noise(.5, 5, .65, p), [(.40, (.12,) * 3), (.58, (1, 1, 1))]); cr = q.math('MAXIMUM', q.math('MULTIPLY', c1, .9), q.math('MULTIPLY', q.math('MULTIPLY', c2, cm), .7))
+    bd = q.add('Mapping'); bd.inputs['Scale'].default_value = (.10, .10, 2.3); bd.inputs['Rotation'].default_value = (.05, .04, 0); q.l.new(p, bd.inputs['Vector']); band = q.noise(1, 7, .7, bd.outputs[0], .3); lip = q.ramp(band, [(.40, (1, 1, 1)), (.47, (0, 0, 0))]); hc = q.math('MULTIPLY', q.combed(2.6, p), q.ramp(q.noise(.33, 5, .65, p), [(.46, (0, 0, 0)), (.58, (1, 1, 1))]))
+    col = q.mix(q.math('MULTIPLY', lip, .55), col, tuple(c * .30 for c in base)); col = q.mix(q.math('MULTIPLY', hc, .6), col, tuple(c * .22 for c in base)); col = q.mix(q.math('MULTIPLY', cr, .85), col, tuple(c * .13 for c in base))
+    st2 = q.math('MULTIPLY', q.ramp(q.noise(.28, 6, .7, p), [(.44, (0, 0, 0)), (.60, (1, 1, 1))]), q.ramp(q.noise(2.2, 9, .76, p), [(.40, (0, 0, 0)), (.58, (.9,) * 3)])); col = q.mix(q.math('MULTIPLY', st2, .55), col, (.10, .088, .07)); oc = q.math('MULTIPLY', q.ramp(q.noise(.6, 5, .65, p), [(.55, (0, 0, 0)), (.63, (1, 1, 1))]), q.ramp(q.noise(5, 7, .72, p), [(.46, (0, 0, 0)), (.56, (1, 1, 1))])); col = q.mix(q.math('MULTIPLY', oc, .5), col, (.44, .27, .08))
+    h = q.math('SUBTRACT', h, q.math('ADD', q.math('MULTIPLY', cr, .75), q.math('ADD', q.math('MULTIPLY', lip, .55), q.math('MULTIPLY', hc, .5))))
     r = .92
     if tide:
         m, z, _ = tide_mask(q)

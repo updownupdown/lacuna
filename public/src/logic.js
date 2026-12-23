@@ -30,11 +30,14 @@ export function tilt(left, right) {
 }
 export const CHEST = [...digits(7, 4), ...digits(22, 4)];
 
-// 4. Boat stair
+// 4. Boat stair. The tall tank is open to the sea: brim full at flood however much is drawn, empty at ebb however much
+// is poured in, and at slack nothing passes. So the shaft can be filled at one tide and only let down at the other.
 export const TANKS = { cap: [13, 8, 5], start: [0, 8, 5], ledge: 7 };
-export function pour(s, i, j) {
+export const seaTank = (tide, now) => tide === 'high' ? TANKS.cap[1] : tide === 'low' ? 0 : now;
+export function pour(s, i, j, tide) {
+  if (tide === 'slack' && (i === 1 || j === 1)) return [...s];
   const m = Math.min(s[i], TANKS.cap[j] - s[j]);
-  const n = [...s]; n[i] -= m; n[j] += m; return n;
+  const n = [...s]; n[i] -= m; n[j] += m; n[1] = seaTank(tide, n[1]); return n;
 }
 
 // 3 and 8. Written answers, as [root, position]
@@ -59,5 +62,8 @@ export const CLOCK = [flood(LEFT_DAY), ebb(LEFT_DAY)];
 // 9. Gate song: a loop of 8 beats, any rotation counts
 export const SONG = [1, 0, -1, 0, 1, 0, -1, 0];
 export const songOk = b => SONG.some((_, r) => SONG.every((x, i) => x === b[(i + r) % 8]));
+
+// The song was kept three times. Each copy was spoiled, but never two of them at the same beat. null = broken away.
+export const COPIES = { stone: [1, 0, -1, 0, 1, null, null, null], bronze: [1, -1, -1, 1, 1, 0, -1, 0], water: [0, 0, 1, 0, -1, 0, -1, 0] };
 
 export const same = (a, b) => a.length === b.length && a.every((x, i) => Array.isArray(x) ? same(x, b[i]) : x === b[i]);

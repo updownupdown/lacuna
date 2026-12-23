@@ -484,7 +484,41 @@ def hill_town():
     # the great pipes that come out of the cliff, all of one size, evenly spaced
     for x in (-13.5, 24.5):
         for k in range(3): z = 3.2 + k * 3.4; y = 57.2; o = lathe([(1.0, 0), (1.35, 0), (1.35, .5), (1.0, .5)], (0, 0, 0), bronze(.85, .45), 40); o.matrix_basis = Matrix.Translation((x, y - 3.4, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); o = cyl(1.02, .1, (0, 0, 0), flat((.01, .012, .012), .8)); o.matrix_basis = Matrix.Translation((x, y - 3.3, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X')
-def life(): garden(); quay_life(); jetty_life(); street_life(); headland_life(); hill_town()
+def plate(M, w, h, seed=0):
+    """a bronze sheet riveted over whatever has gone wrong behind it"""
+    rnd = random.Random(seed); b = bronze(rnd.uniform(.4, .8), .35); o = slab([(-w / 2 + rnd.uniform(0, .05), 0), (w / 2 - rnd.uniform(0, .05), rnd.uniform(0, .05)), (w / 2, h - rnd.uniform(0, .08)), (-w / 2, h)], .02, b, None, .006, 'plate'); o.matrix_basis = M @ Matrix.Translation((0, -.05, 0)) @ Matrix.Rotation(math.pi / 2, 4, 'X')
+    for i in range(int((w + h) * 2 / .22)):
+        t = i / int((w + h) * 2 / .22) * 2 * (w + h); x, z = (t - w / 2, .05) if t < w else (w / 2 - .05, t - w) if t < w + h else (w / 2 - (t - w - h), h - .06) if t < 2 * w + h else (-w / 2 + .05, h - (t - 2 * w - h))
+        r = lathe([(.022, 0), (.02, .012), (0, .018)], (0, 0, 0), bronze(.2, .3), 10); r.matrix_basis = M @ Matrix.Translation((min(w / 2 - .04, max(-w / 2 + .04, x)), -.07, min(h - .05, max(.05, z)))) @ Matrix.Rotation(math.pi / 2, 4, 'X')
+def songwater(M):
+    """the song kept in water: eight little gates, each raised, level or dropped, and jammed there"""
+    S_ = [0, 0, 1, 0, -1, 0, -1, 0]; st = laid(PALE, True); cop = laid(LIME, True); rnd = random.Random(31); had = set(bpy.data.objects); x0 = -.92; pt = .36
+    box((4.1, .5, .42), (0, .1, 0), cop, bev=.05); box((3.9, .3, 1.36), (0, .22, .36), st, bev=.05); box((4.05, .46, .16), (0, .14, 1.70), cop, (0, .012, 0), .04)
+    for i in range(9): box((.085, .20, 1.30), (x0 + i * pt, -.02, .42), cop, (0, rnd.uniform(-.008, .008), 0), .015)
+    keep = []
+    for i, v in enumerate(S_): z = .42 + .54 + v * .36; keep.append(box((pt - .09, .05, .22), (x0 + (i + .5) * pt, -.04, z), bronze(.72, .4), (0, rnd.uniform(-.015, .015), 0), .008)); keep.append(tube([(x0 + (i + .5) * pt, -.05, z + .2), (x0 + (i + .5) * pt, -.05, 1.70)], .012, iron(), res=3))
+    keep.append(box((8 * pt + .1, .02, .022), (x0 + 4 * pt, -.125, .42 + .65), bronze(.1, .25, (.7, .5, .2)), bev=0))
+    for o in keep: o['keep'] = 1
+    for o in set(bpy.data.objects) - had: o.matrix_basis = M @ o.matrix_basis
+    p = M @ Vector((-1.52, -.02, .62)); tablet('open', .84, tuple(p), M.to_euler().z, 70, tide=True, thick=.12)
+def history():
+    """what later hands did to the walls: found by looking from where the player stands"""
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); s = bpy.context.scene; out = []
+    def wallM(n, yaw, pitch):
+        x, y, z = NODES[n]; h = s.ray_cast(dg, Vector((x, y, z + EYE)), Vector((math.sin(yaw) * math.cos(pitch), math.cos(yaw) * math.cos(pitch), math.sin(pitch))))
+        if not h[0] or abs(h[2].z) > .75: return None
+        a = math.atan2(h[2].y, h[2].x); return Matrix.Translation(h[1]) @ Matrix.Rotation(a + math.pi / 2, 4, 'Z')
+    for n, yaw, p, what, k in HISTORY: out.append((wallM(n, yaw, p), what, k))
+    for M, what, k in out:
+        if M is None: continue
+        if what == 'scratch': scratches(M, **k)
+        elif what == 'crack': crack(M, k['pts'], k.get('n', 5), k.get('seed', 0), off=k.get('off', .05))
+        elif what == 'plate': plate(M, k['w'], k['h'], k.get('seed', 0))
+        elif what == 'patch': patch(M @ Matrix.Translation((0, -.02, 0)), k['w'], k['h'], k.get('seed', 0))
+def life():
+    CLEAR.append((Vector((-6.4, -26.6, QZ + 1.7)), 1.75)); garden(); quay_life(); jetty_life(); street_life(); headland_life(); hill_town()
+    tablet('songstone', 2.9, (-6.4, -26.60, QZ + 1.25), math.pi, 60, thick=.22); rubble((-8.1, -26.0, QZ), .6, 14, laid(PALE, False), 5, .2)
+    songwater(Matrix.Translation((-26.3, 1.7, -3.62)) @ Matrix.Rotation(math.pi - .16, 4, 'Z') @ Matrix.Scale(1.2, 4)); history()
 
 # ---------------------------------------------------------------- Thole's own way of building (docs/STYLE.md)
 _ivy, _roof, _house = ivy, roof, house
@@ -602,6 +636,12 @@ def build(tide='high', detail=1.0, lever='up', mouth_open=0.0):
             lamp(l, pw, (1, .58, .26), .09); lathe([(0, 0), (.09, .02), (.11, .14), (.07, .24), (0, .27)], (l[0], l[1], l[2] - .14), flat((1, .6, .25), .5, 0, 9.0), 16); tube([(l[0], l[1], l[2] + .13), (l[0], l[1], l[2] + .42)], .012, iron())
     rocks(40, (-30, 30, 0, 45), rock(), 3)
 
+HISTORY = [
+    ('square', 2.2, .02, 'scratch', dict(seed=41, kind=('face', 'tally'), s=2.4, off=.06)), ('square', 2.35, -.02, 'plate', dict(w=1.1, h=.8, seed=2)), ('square', -1.25, .0, 'scratch', dict(seed=43, kind=('tally', 'tally'), s=1.3, off=.06)), ('square', 1.95, .02, 'crack', dict(pts=[(.2, 2.6), (-.2, 1.7), (.3, .8), (0, -.6)], n=6, seed=9)),
+    ('square', -1.75, -.02, 'patch', dict(w=1.0, h=.7, seed=4)), ('stairs', 2.6, .0, 'scratch', dict(seed=45, kind=('boat', 'tally', 'boat'), s=1.7, off=.06)), ('stairs', 2.35, .06, 'plate', dict(w=.8, h=.9, seed=5)), ('stairs', 2.75, .08, 'crack', dict(pts=[(.0, 1.2), (.25, .4), (-.1, -.5)], n=5, seed=12)),
+    ('east', -2.3, .03, 'scratch', dict(seed=47, kind=('tally', 'man', 'man'), s=1.5, off=.06)), ('east', -2.05, .12, 'plate', dict(w=.7, h=1.0, seed=7)), ('wardendoor', .98, -.06, 'scratch', dict(seed=49, kind=('face', 'tally'), s=.9, off=.07)), ('threshold', -1.15, .02, 'scratch', dict(seed=51, kind=('man', 'boat', 'man'), s=1.0, off=.03)), ('threshold', -1.3, .14, 'scratch', dict(seed=52, kind=('tally', 'boat'), s=.9, off=.03)),
+    ('landing', -.12, .05, 'scratch', dict(seed=53, kind=('boat', 'man'), s=2.0, off=.06)), ('landing', .33, .05, 'plate', dict(w=1.5, h=1.2, seed=8)), ('landing', -.55, .03, 'crack', dict(pts=[(.3, 1.8), (-.2, .9), (.4, .1), (.1, -1.0)], n=7, seed=14)), ('terrace', -1.35, .02, 'scratch', dict(seed=55, kind=('man', 'tally'), s=1.6, off=.06)),
+]
 SKY = {'high': dict(sun_el=27, sun_az=235, clouds=.02, strength=.20), 'low': dict(sun_el=18, sun_az=238, clouds=.02, strength=.20, aerosol=2.4, seed=2.0), 'mid': dict(sun_el=2.2, sun_az=292, clouds=.02, strength=.42, aerosol=2.2, seed=5.0, cloud_col=(1.2, .72, .55))}
 EYE = 1.65
 NODES = {

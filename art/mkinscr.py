@@ -62,6 +62,12 @@ I = {
  'tags': dict(w=14.4, h=4.4, items=[p('pebble', 1.8, 3.1, .8), p('jar', 5.0, 3.1, .9), p('sack', 8.3, 3.1, .9), p('crate', 12.0, 3.1, .95), n(1, 1.8, 1.0, 3, .55), n(2, 5.0, 1.0, 3, .55), n(5, 8.3, 1.0, 3, .55), n(14, 12.0, 1.0, 4, .55)]),
  'tag_pebble': dict(w=2.6, h=1.6, items=[n(1, 1.3, .8, 3, .5)]), 'tag_jar': dict(w=2.6, h=1.6, items=[n(2, 1.3, .8, 3, .5)]), 'tag_sack': dict(w=2.6, h=1.6, items=[n(5, 1.3, .8, 3, .5)]), 'tag_crate': dict(w=3.4, h=1.6, items=[n(14, 1.7, .8, 4, .5)]),
 }
+SONG = dict(stone=[1, 0, -1, 0, 1], bronze=[1, -1, -1, 1, 1, 0, -1, 0], water=[0, 0, 1, 0, -1, 0, -1, 0])   # L.COPIES: each spoiled at different beats
+I['seamark'] = dict(w=6, h=3.4, items=[g('water', 'up', 1.6, 1.4, .95), g('water', 'down', 4.4, 2.0, .95)])
+I['songstone'] = dict(w=9.8, h=3, items=[g('door', 'up', 1.5, 1.1, .85), ['n', SONG['stone'], 6.1, 1.5, .76]] + [['l', *a, *b] for a, b in zip([(9.05, 2.95), (8.75, 2.3), (9.2, 1.75), (8.85, 1.2), (9.15, .65)], [(8.75, 2.3), (9.2, 1.75), (8.85, 1.2), (9.15, .65), (8.8, .05)])])
+bx = lambda i: 3.7 + i * 1.22
+I['songbronze'] = dict(w=13.4, h=3, items=[g('door', 'up', 1.5, 1.1, .85)] + [['l', bx(i) - .61, .35, bx(i) - .61, 2.65] for i in range(9)] + [x for i, v in enumerate(SONG['bronze']) for x in ([['c', bx(i), y, .10] for q, y in ((1, 2.05), (-1, .95)) if q != v] + ([['c', bx(i), 1.5 + .55 * v, .30], ['c', bx(i), 1.5 + .55 * v, .15]] if v else []))])
+I['songwater'] = dict(w=13.4, h=3, items=[g('door', 'up', 1.5, 1.1, .85), ['l', 2.9, 1.5, 13.0, 1.5]] + [x for i, v in enumerate(SONG['water']) for x in (['l', bx(i) - .42, .3, bx(i) - .42, 2.7], ['l', bx(i) + .42, .3, bx(i) + .42, 2.7], *[['l', bx(i) - .42, 1.5 + .75 * v + d, bx(i) + .42, 1.5 + .75 * v + d] for d in (-.16, 0, .16)])])
 import os
 json.dump(dict(pics=P, items=I), open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../public/src/inscriptions.json'), 'w'), separators=(',', ':'))
 if __name__ == '__main__':

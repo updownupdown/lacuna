@@ -75,7 +75,7 @@ function act(p) {
   if (p.kind === 'rub') { const first = !S.rub.includes(p.key); G.rub(S, p.key, inscription(p.key)); save(); A.charcoal(); showRubbing(p.key); if (first) $('#b-book').classList.add('new'); return; }
   if (p.kind === 'read') { G.read(S, p.key); save(); A.page(); return showPaper(p.key, 0, p.key === 'last' && !S.flags.done ? close_ : undefined); }
   if (p.kind === 'take') { G.take(S, p.key); save(); A.clink(); say('A founder’s drift and hammer. Small, heavy, made for one job.'); return refresh(); }
-  if (p.kind === 'dev') { if (!hasDevice(p.key)) return say('This is still being built.'); V.paused = true; if (p.key === 'scale' && !S.rub.includes('tags')) { G.rub(S, 'tags', inscription('tags')); save(); $('#b-book').classList.add('new'); } device = openDevice(p.key, { state: S, save, say, refresh, tide, finale, closed() { device = null; V.paused = false; } }); }
+  if (p.kind === 'dev') { if (!hasDevice(p.key)) return say('This is still being built.'); V.paused = true; document.body.classList.add('work'); if (p.key === 'scale' && !S.rub.includes('tags')) { G.rub(S, 'tags', inscription('tags')); save(); $('#b-book').classList.add('new'); } device = openDevice(p.key, { state: S, save, say, refresh, tide, finale, closed() { device = null; V.paused = false; document.body.classList.remove('work'); } }); }
 }
 
 // the last page folded: the bells begin, and the light goes
@@ -87,7 +87,11 @@ async function close_() {
 // ---- paper
 function openSheet(node) { closeSheet(); const s = $('#sheet'); s.textContent = ''; s.append(node); const x = el('button', 'x', s); x.setAttribute('aria-label', 'Put away'); x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>'; x.onclick = closeSheet; s.onclick = e => { if (e.target === s) closeSheet(); }; s.hidden = false; sheet = node; }
 let onclose = null; function closeSheet() { if (!sheet) return; sheet = null; $('#sheet').hidden = true; $('#sheet').textContent = ''; const f = onclose; onclose = null; f?.(); }
-function showRubbing(key) { const w = innerWidth - (innerWidth > innerHeight ? 150 : 44), h = innerHeight - (innerWidth > innerHeight ? 44 : 170), d = el('div', 'paper rub'); d.append(rubbing(key, Math.min(w, 860), h)); openSheet(d); }
+function showRubbing(key) { const w = innerWidth - (innerWidth > innerHeight ? 150 : 44), h = innerHeight - (innerWidth > innerHeight ? 44 : 170), d = el('div', 'paper rub'); d.append(rubbing(key, Math.min(w, 860), h - 54)); const b = el('button', 'keep', d), t = () => b.textContent = held(key) ? 'Put this one back' : 'Keep this one to hand'; t(); b.onclick = () => { A.page(); hold(key); t(); }; openSheet(d); }
+// up to three rubbings can be kept to hand, to lay side by side or to look at while working something
+const held = k => (S.pins ||= []).includes(k); function hold(k) { S.pins = held(k) ? S.pins.filter(x => x !== k) : [...S.pins, k].slice(-3); save(); hands(); }
+function hands() { const n = S?.pins?.length || 0, b = $('#b-hand'); b.hidden = !n; b.dataset.n = n; }
+function lay() { const n = S.pins.length, land = innerWidth > innerHeight, w = Math.min(860, innerWidth - (land ? 150 : 44)), h = (innerHeight - 50) / n - 14, d = el('div', 'paper lay'); for (const k of S.pins) { const q = el('button', '', d); q.append(rubbing(k, w, h)); q.setAttribute('aria-label', 'Rubbing to hand'); q.onclick = () => { showRubbing(k); }; } openSheet(d); }
 function showPaper(key, i = 0, done) { const P = PAPERS[key], d = el('article', 'paper letter ' + (P.hand || '')); edge(d); const p = el('p', '', d); P.pages[i].split('{}').forEach((t, j) => { if (j) { const h = el('span', 'hole', p); h.setAttribute('role', 'img'); h.setAttribute('aria-label', 'a hole cut in the paper'); } p.append(t); });
   const n = el('div', 'pg', d), b = el('button', '', n, 'Back'); el('span', '', n, `${i + 1} of ${P.pages.length}`); const f = el('button', '', n, i < P.pages.length - 1 ? 'Next' : 'Fold'); b.disabled = !i; b.onclick = () => { A.page(); onclose = null; showPaper(key, i - 1, done); }; f.onclick = () => { A.page(); if (i < P.pages.length - 1) { onclose = null; showPaper(key, i + 1, done); } else closeSheet(); }; openSheet(d); onclose = done || null; d.scrollTop = 0; }
 // torn, uneven edges, never the same twice
@@ -96,7 +100,7 @@ let tab = 'rub';
 function book() {
   $('#b-book').classList.remove('new'); const d = el('section', 'paper book'), t = el('div', 'tabs', d), b = el('div', 'body', d); t.setAttribute('role', 'tablist');
   for (const [k, n] of [['rub', 'Rubbings'], ['sym', 'Signs'], ['pap', 'Papers'], ['memo', 'Notes']]) { const q = el('button', '', t, n); q.setAttribute('role', 'tab'); q.setAttribute('aria-selected', k === tab); q.onclick = () => { tab = k; A.page(); book(); }; }
-  if (tab === 'rub') { if (!S.rub.length) el('p', 'empty', b, 'Tap a carving to take a rubbing of it. It will be kept here.'); const g = el('div', 'grid', b); for (const k of S.rub) { const q = el('button', '', g); q.append(rubbing(k, 150, 108)); q.setAttribute('aria-label', 'Rubbing'); q.onclick = () => { showRubbing(k); onclose = () => book(); }; } }
+  if (tab === 'rub') { if (!S.rub.length) el('p', 'empty', b, 'Tap a carving to take a rubbing of it. It will be kept here.'); const g = el('div', 'grid', b); for (const k of S.rub) { const q = el('button', held(k) ? 'held' : '', g); q.append(rubbing(k, 150, 108)); q.setAttribute('aria-label', 'Rubbing'); q.onclick = () => { showRubbing(k); onclose = () => book(); }; } }
   if (tab === 'sym') { if (!S.glyphs.length) el('p', 'empty', b, 'Signs you have met are listed here, with room to write what you think they mean.'); const g = el('div', 'syms', b); const o = r => S.glyphs.filter(x => x.startsWith(r)); for (const r of [...new Set(S.glyphs.map(x => x.split('.')[0]))]) for (const k of ['up', 'mid', 'down'].map(p => r + '.' + p).filter(k => o(r).includes(k))) { const l = el('label', '', g); l.append(symbol(...k.split('.'))); const i = el('input', '', l); i.type = 'text'; i.value = S.notes[k] || ''; i.maxLength = 40; i.setAttribute('aria-label', 'What this sign means'); i.oninput = () => { S.notes[k] = i.value; save(); }; } }
   if (tab === 'pap') { const g = el('div', 'menu', b); g.style.padding = 0; for (const k of S.papers) { const q = el('button', 'row', g, PAPERS[k].title); q.onclick = () => { A.page(); showPaper(k, 0, () => book()); }; } }
   if (tab === 'memo') { const a = el('textarea', '', b); a.value = S.memo; a.placeholder = 'Anything you want to remember'; a.oninput = () => { S.memo = a.value; save(); }; }
@@ -126,7 +130,7 @@ let gyro = null; addEventListener('deviceorientation', e => {
 
 async function begin(isNew) {
   A.wake(); A.volume(settings.volume); if (matchMedia('(pointer:coarse)').matches && !matchMedia('(display-mode:fullscreen)').matches) full();
-  if (isNew) { S = G.fresh(); save(); } $('#title').classList.add('off'); setTimeout(() => $('#title').hidden = true, 1300); $('#bar').hidden = false; playing = true; ambience();
+  if (isNew) { S = G.fresh(); save(); } $('#title').classList.add('off'); setTimeout(() => $('#title').hidden = true, 1300); $('#bar').hidden = false; playing = true; hands(); ambience();
   V.tide = V.tideGoal = LVL[S.tide]; V.wind = V.windGoal = WIND[S.tide]; await V.show(spec(), { ms: 700, yaw: isNew ? 0 : undefined, pitch: isNew ? 0 : undefined }).catch(() => {}); layMarks(); near();
   const go = () => { say('Drag to look around. Tap to move or touch.', 5200); marks(true); };
   if (isNew) setTimeout(() => showPaper('letter', 0, go), 900); else { marks(true); }
@@ -134,7 +138,7 @@ async function begin(isNew) {
 async function boot() {
   const note = $('#t-note'); note.textContent = 'Loading…';
   try {
-    S = { ...G.fresh(), ...(load(SAVE) || {}) }; if (!G.NODES[S.node]) S.node = 'landing';
+    S = { ...G.fresh(), ...(load(SAVE) || {}) }; if (!G.NODES[S.node]) S.node = 'landing'; S.tanks[1] = G.seaTank(S.tide, S.tanks[1]);
     V = new Viewer($('#view'), u => u + "?v=5"); V.onframe = frame; V.still = matchMedia('(prefers-reduced-motion:reduce)').matches; V.ontap = tap; V.onrestore = () => { V.a = V.b = null; V.show(spec()); };
     [meta] = await Promise.all([fetch('src/panos.json').then(r => r.json()), loadDrawings(), loadRects()]);
     V.url = u => u + '?v=' + (meta.v[u.split('/').pop()] || 0); 
@@ -143,7 +147,7 @@ async function boot() {
     const drift = () => { if (!playing) { V.yaw += .0006; requestAnimationFrame(drift); } }; if (!matchMedia('(prefers-reduced-motion:reduce)').matches) drift();
   } catch (e) { console.error(e); note.textContent = /WebGL/.test(e.message) ? e.message : 'The island could not be loaded. Check your connection and reload.'; }
 }
-$('#b-book').onclick = () => { A.wake(); A.page(); book(); }; $('#b-menu').onclick = () => menu();
+$('#b-book').onclick = () => { A.wake(); A.page(); book(); }; $('#b-menu').onclick = () => menu(); $('#b-hand').onclick = () => { A.page(); lay(); };
 document.addEventListener('visibilitychange', () => A.hush(document.hidden));
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (sheet) closeSheet(); else if (device) device(); } });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

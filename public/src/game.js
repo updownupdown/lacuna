@@ -1,6 +1,7 @@
 // Game state and rules. No DOM here, so the whole game can be played by a test.
 import * as L from './logic.js';
 
+export const seaTank = L.seaTank;
 export const fresh = () => ({
   v: 1, node: 'landing', from: null, tide: 'high', flags: {}, tanks: [...L.TANKS.start], chest: Array(8).fill(0),
   drum5: Array(5).fill(0), drum8: [1, -1, 1, -1, 1, -1, 1, -1], hour: 3, clock: [4, -9], reading: Array(3).fill(null), creed: Array(3).fill(null),
@@ -18,7 +19,7 @@ export const NODES = {
   square: { eye: P(-3.2, -19.2, 5.26), img: 'square', out: true, name: 'The quay', yaw: .2, spots: [
     { kind: 'go', to: 'landing', at: [0, -27, 5.6], r: 1.8 }, { kind: 'go', to: 'counting', at: [-13.5, -17.5, 6.5], r: 1.6, door: 1 }, { kind: 'go', to: 'belfry', at: [14.9, -16.4, 6.3], r: 1.5, door: 1 },
     { kind: 'go', to: 'terrace', at: [.6, -9.2, 5.3], r: 1.5 }, { kind: 'go', to: 'stairs', at: [-18.5, -9.8, 5.3], r: 1.7 }, { kind: 'go', to: 'east', at: [20.5, -9.4, 5.3], r: 1.8 },
-    { kind: 'rub', key: 'skyring', at: [1.8, -19.6, 6.4], r: 1.5 }, { kind: 'read', key: 'keeper', at: [-6.6, -22.4, 5.7], r: .75 },
+    { kind: 'rub', key: 'songstone', at: [-6.4, -26.6, 6.9], r: 1.4 }, { kind: 'rub', key: 'skyring', at: [1.8, -19.6, 6.4], r: 1.5 }, { kind: 'read', key: 'keeper', at: [-6.6, -22.4, 5.7], r: .75 },
     { kind: 'say', text: 'Bronze tags hang from every branch, a name scratched on each. Some are worn blank.', at: [-8.4, -21.7, 8.3], r: 1.7 }, { kind: 'say', text: 'A tree court, and a stump on crutches. Somebody still filled its jar.', at: [8.8, -21.2, 6.4], r: 1.3 },
     { kind: 'say', text: 'Warm air comes up through the grating, and a hum too low to be a sound.', at: [-5.3, -16.4, 5.3], r: .75 }] },
   terrace: { eye: P(.2, -7.6, 5.26), img: 'terrace', out: true, name: 'The tide engine', yaw: .05, spots: [
@@ -33,7 +34,7 @@ export const NODES = {
     { kind: 'say', text: 'The steps go down into the water. There are roofs under there.', at: [-22, -2.5, 3.2], r: 3, if: s => s.tide !== 'low' }] },
   street: { eye: P(-24.6, 7, -3.6), img: 'street', out: true, name: 'The drowned street', yaw: 0, spots: [
     { kind: 'go', to: 'stairs', at: [-22, 1, -1.8], r: 1.7 }, { kind: 'go', to: 'school', at: [-25, 23.4, -2.3], r: 1.7, door: 1 }, { kind: 'rub', key: 'mural', at: [-20.3, 6.75, -1.7], r: 1.6 },
-    { kind: 'rub', key: 'open', at: [-29.66, 10.2, -.9], r: .8 }, { kind: 'rub', key: 'shut', at: [-29.25, 3.5, -.9], r: .8 }, { kind: 'rub', key: 'shut', at: [-20.56, 11.2, -.9], r: .75 }] },
+    { kind: 'rub', key: 'songwater', at: [-26.3, 1.8, -2.4], r: 1.7 }, { kind: 'rub', key: 'open', at: [-29.66, 10.2, -.9], r: .8 }, { kind: 'rub', key: 'shut', at: [-29.25, 3.5, -.9], r: .8 }, { kind: 'rub', key: 'shut', at: [-20.56, 11.2, -.9], r: .75 }] },
   east: { eye: P(21.5, -8.6, 5.26), img: 'east', out: true, name: 'Below the headland', yaw: 1.3, spots: [
     { kind: 'go', to: 'square', at: [8, -14.5, 5.3], r: 2.2 }, { kind: 'go', to: 'boatstair', at: [25.5, -11, 6.6], r: 1.4, door: 1 }, { kind: 'rub', key: 'boatdoor', at: [25.26, -8.55, 7.1], r: 1.0 },
     { kind: 'go', to: 'wardendoor', at: [30.5, -6.2, 6.6], r: 1.7 }] },
@@ -52,7 +53,8 @@ export const NODES = {
   undercroft: { eye: [0, -3.4, 1.65], img: 'undercroft', name: 'The undercroft', yaw: 0, patch: s => s.flags.gate ? ['undercroft_empty'] : [], spots: [
     { kind: 'go', to: 'belfry', at: [0, -5.9, 2.2], r: 1.3, door: 1 }, { kind: 'rub', key: 'count', at: [0, 5.4, 2.1], r: 1.9, if: s => !s.flags.gate }, { kind: 'rub', key: 'count0', at: [0, 5.4, 2.1], r: 1.9, if: s => s.flags.gate }, { kind: 'read', key: 'wall', at: [1.3, -.6, .9], r: .6 },
     { kind: 'say', text: 'A drum as long as a ship, set with pins. Behind it another, and another, as far as the lamp will reach.', at: [-4.6, 2.2, 1.8], r: 2.1 }, { kind: 'say', text: 'Small handprints in the bronze, from when it was poured. None of them is as big as yours.', at: [4.3, 2.6, 1.5], r: 1.1 }] },
-  boatstair: { eye: [0, -2.2, 1.70], img: 'boatstair', name: 'The boat stair', yaw: 0, patch: s => [`boatstair_${s.tanks[0]}`], spots: [
+  boatstair: { eye: [0, -2.2, 1.70], img: 'boatstair', name: 'The boat stair', yaw: 0, patch: s => [`boatstair_${s.tanks[0]}`, `boatstair_b${s.tanks[1]}`, `boatstair_c${s.tanks[2]}`], spots: [
+    { kind: 'rub', key: 'seamark', at: [-4.12, 1.55, 1.82], r: .5 }, { kind: 'say', text: s => s.tide === 'high' ? 'A pipe as thick as your leg, straight out through the rock. It is cold, and it is pushing.' : s.tide === 'low' ? 'A pipe as thick as your leg, straight out through the rock. It is cold, and it is breathing in.' : 'A pipe as thick as your leg, straight out through the rock. Nothing in it moves.', at: [-3.85, 2.35, .62], r: .5 },
     { kind: 'go', to: 'east', at: [0, -3.3, 1.4], r: 1.2, door: 1 }, { kind: 'dev', key: 'tanks', at: [-3.4, 3.0, 1.5], r: 1.2 }, { kind: 'dev', key: 'tanks', at: [3.4, 3.0, 1.2], r: 1.1 },
     { kind: 'rub', key: 'ledgemark', at: [-1.75, 4.56, -2.45], r: .6 }, { kind: 'go', to: 'ledge', at: [0, 4.6, -1.5], r: 1.1, if: s => s.tanks[0] === L.TANKS.ledge, boat: 1 },
     { kind: 'say', text: s => s.tanks[0] < L.TANKS.ledge ? 'A doorway in the shaft wall. The boat is too low to reach it.' : 'A doorway in the shaft wall. The boat has gone past it.', at: [0, 4.6, -1.5], r: 1.0, if: s => s.tanks[0] !== L.TANKS.ledge },
@@ -69,7 +71,7 @@ export const NODES = {
   reading: { eye: [0, -.55, 1.65], img: 'reading', name: 'The reading room', yaw: 0, spots: [
     { kind: 'go', to: 'school', at: [0, -2.9, 1.2], r: 1.1, door: 1 }, { kind: 'rub', key: 'almanac', at: [0, 2.72, 1.8], r: 1.2 }, { kind: 'read', key: 'ilfra', at: [1.1, .85, .85], r: .5 }, { kind: 'read', key: 'office', at: [2.35, -.75, 1.35], r: .7 }] },
   study: { eye: [0, -.25, 1.65], img: 'study', name: 'The Warden’s study', yaw: -1.1, spots: [
-    { kind: 'go', to: 'wardendoor', at: [2.62, -2.62, 1.2], r: 1, door: 1 }, { kind: 'read', key: 'marrec', at: [-2.08, .97, .85], r: .5 }, { kind: 'read', key: 'chart', at: [-2.12, 2.93, 1.52], r: .7 },
+    { kind: 'go', to: 'wardendoor', at: [2.62, -2.62, 1.2], r: 1, door: 1 }, { kind: 'read', key: 'marrec', at: [-2.08, .97, .85], r: .5 }, { kind: 'rub', key: 'songbronze', at: [2.55, -.95, 1.2], r: .75 }, { kind: 'read', key: 'chart', at: [-2.12, 2.93, 1.52], r: .7 },
     { kind: 'say', text: 'He has tried to write it again and again, and cut it out each time.', at: [1.64, 3.09, 2.3], r: 1 }, { kind: 'say', text: 'A model of the moon and the water. It has been stopped halfway between.', at: [-.2, 1.2, 1.4], r: .55 }] },
   gateroom: { eye: [0, -3.3, 1.75], img: s => s.flags.gate ? 'gateroom_open' : 'gateroom', dusk: true, name: 'Inside the Mouth', yaw: 0, spots: [
     { kind: 'go', to: 'threshold', at: [0, -5.9, 1.8], r: 3, door: 1 }, { kind: 'dev', key: 'drum8', at: [0, -1.75, 1.3], r: .95, if: s => !s.flags.gate }, { kind: 'go', to: 'ending', at: [0, 14, 1.9], r: 3.6, if: s => s.flags.gate }] },
@@ -97,14 +99,14 @@ export function lever(s, pos) {
     if (s.flags.drift) { s.flags.plug = true; return 'cleared'; }
     return 'plugged';
   }
-  const t = pos === 'up' ? 'high' : 'low'; if (s.tide === t) return 'same'; s.tide = t; return t;
+  const t = pos === 'up' ? 'high' : 'low'; if (s.tide === t) return 'same'; s.tide = t; s.tanks[1] = L.seaTank(t, s.tanks[1]); return t;
 }
 const composed = { reading: L.READING, creed: L.CREED };
 export function stone(s, which, i, root, pos) {
   const f = which === 'reading' ? 'reading' : 'mouth'; if (s.flags[f]) return 'open';
   s[which][i] = [root, pos]; if (s[which].every(Boolean) && L.same(s[which], composed[which])) { s.flags[f] = true; return 'solved'; } return 'moved';
 }
-export function pour(s, i, j) { const n = L.pour(s.tanks, i, j), moved = n.join() !== s.tanks.join(); s.tanks = n; return !moved ? 'none' : n[0] === L.TANKS.ledge ? 'level' : 'moved'; }
+export function pour(s, i, j) { const n = L.pour(s.tanks, i, j, s.tide), moved = n.join() !== s.tanks.join(); s.tanks = n; return !moved ? s.tide === 'slack' && (i === 1 || j === 1) ? 'still' : 'none' : n[0] === L.TANKS.ledge ? 'level' : i === 1 ? 'refilled' : j === 1 ? 'drained' : 'moved'; }
 export function pin(s, which, i, v) { s[which][i] = s[which][i] === v ? 0 : v; }
 export function crank(s, which) {
   if (which === 'drum5') { if (L.same(s.drum5, L.BELL)) { const first = !s.flags.foundry; s.flags.foundry = true; return first ? 'solved' : 'open'; } return 'no'; }
