@@ -83,6 +83,7 @@ def tablet_mat(base, ink, tide=False, metal=False):
     col = q.ramp(a, [(.3, dark), (.52, base), (.75, light)])
     if metal:
         ver = q.ramp(q.noise(5, 8, .7, p), [(.48, (0, 0, 0)), (.62, (1, 1, 1))]); col = q.mix(ver, col, (.17, .36, .30))
+    if not metal: col, _ = q.aged(col, a, p, base, .55)
     at = q.add('VertexColor'); at.layer_name = 'carve'; s = q.add('SeparateColor'); q.l.new(at.outputs[0], s.inputs[0])
     wear = q.math('MULTIPLY', s.outputs[0], q.ramp(f, [(.25, (.72,) * 3), (.6, (1, 1, 1))]))
     col = q.mix(q.math('MULTIPLY', wear, .88), col, ink)

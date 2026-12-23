@@ -22,6 +22,7 @@ def paving(k=0, tide=False):
     rust = q.ramp(q.noise(.55, 6, .7, q.add('VectorMath', operation='SCALE').outputs[0]) if False else q.noise(.6, 7, .72, p), [(.63, (0, 0, 0)), (.75, (.6,) * 3)]); col = q.mix(rust, col, (.26, .12, .05))
     wet = q.ramp(big, [(.56, (0, 0, 0)), (.63, (1, 1, 1))]); col = q.mix(q.math('MULTIPLY', wet, .55), col, (.10, .088, .07))
     r = q.math('SUBTRACT', .86, q.math('MULTIPLY', wet, .52)); h = q.math('SUBTRACT', q.math('ADD', q.math('MULTIPLY', a, .6), q.math('MULTIPLY', f, .2)), q.math('MULTIPLY', pits, .35))
+    col, h = q.aged(col, h, p, base, .8)
     if tide:
         mud = q.ramp(q.noise(2.4, 8, .7, p), [(.3, (.045, .045, .028)), (.6, (.12, .11, .07)), (.8, (.22, .19, .13))]); col = q.mix(.72, col, mud); r = q.math('SUBTRACT', .62, q.math('MULTIPLY', wet, .5))
     return q.out(col, r, q.bump(h, .8, .05))
@@ -79,8 +80,9 @@ def tufts(pts, size=.12, seed=0, mat=None, n=7):
     for p in pts:
         s = size * rnd.uniform(.5, 1.5)
         for _ in range(n):
-            a = rnd.random() * 6.3; l = s * rnd.uniform(.6, 1.3); w = .0035 + size * .02; b = Vector(p) + Vector((rnd.uniform(-.03, .03), rnd.uniform(-.03, .03), 0)); d = Vector((math.cos(a), math.sin(a), 0)); t = Vector((-d.y, d.x, 0)) * w; k = rnd.uniform(.2, .8)
-            i = len(v); v += [tuple(b - t), tuple(b + t), tuple(b + d * l * k * .4 + Vector((0, 0, l * .7)) + t * .7), tuple(b + d * l * k * .4 + Vector((0, 0, l * .7)) - t * .7), tuple(b + d * l * k + Vector((0, 0, l)))]; f += [(i, i + 1, i + 2, i + 3), (i + 3, i + 2, i + 4)]
+            a = rnd.gauss(.7, 1.25); l = s * rnd.uniform(.45, 1.45); w = (.0028 + size * .013) * rnd.uniform(.6, 1.3); b = Vector(p) + Vector((rnd.uniform(-.03, .03), rnd.uniform(-.03, .03), 0)); d = Vector((math.cos(a), math.sin(a), 0)); t = Vector((-d.y, d.x, 0)) * w; k = rnd.uniform(.25, 1.1); dr = 1 if rnd.random() > .18 else .45; i = len(v)
+            for u in (0, .3, .58, .82): c = b + d * l * k * u ** 2.1 + Vector((0, 0, l * dr * (u - .34 * k * u ** 3))); x = t * (1 - u ** 2 * .8); v += [tuple(c - x), tuple(c + x)]
+            v.append(tuple(b + d * l * k * 1.06 + Vector((0, 0, l * dr * (1 - .42 * k))))); f += [(i, i + 1, i + 3, i + 2), (i + 2, i + 3, i + 5, i + 4), (i + 4, i + 5, i + 7, i + 6), (i + 6, i + 7, i + 8)]
     return mesh(v, f, 'tuft', mat or leaf((.20, .19, .07)))
 def ivy(M, w, h, n=900, seed=0, mat=None, sz=.055, hang=True):
     """creeper on a wall: local x along, z up, y towards the viewer negative"""

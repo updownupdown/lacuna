@@ -7,6 +7,7 @@ def thin(a, b, glow=.6, rough=.55, spot=None):
     """thin living tissue: light comes through it"""
     q = N('thin'); isl = q.add('NewGeometry').outputs['Random Per Island']; n = q.noise(2.2, 5, .6, q.pos()); c = q.mix(q.math('ADD', q.math('MULTIPLY', isl, .65), q.math('MULTIPLY', n, .35)), a, b)
     if spot: c = q.mix(q.math('GREATER_THAN', isl, .90), c, spot)
+    blot = q.ramp(q.noise(55, 4, .7, q.pos()), [(.55, (1, 1, 1)), (.70, (.42, .34, .24))]); c = q.mix(1, c, blot, 'MULTIPLY')
     t = q.add('BsdfTranslucent'); d = q.add('BsdfDiffuse'); g = q.add('BsdfGlossy'); g.inputs['Roughness'].default_value = rough; m = q.add('MixShader'); m2 = q.add('MixShader'); m.inputs[0].default_value = glow; m2.inputs[0].default_value = .05
     hs = q.add('HueSaturation'); hs.inputs['Saturation'].default_value = 1.25; hs.inputs['Value'].default_value = 1.5; q.l.new(c, hs.inputs['Color']); q.l.new(hs.outputs[0], t.inputs[0]); q.l.new(c, d.inputs[0]); q.l.new(d.outputs[0], m.inputs[1]); q.l.new(t.outputs[0], m.inputs[2]); q.l.new(m.outputs[0], m2.inputs[1]); q.l.new(g.outputs[0], m2.inputs[2]); q.l.new(m2.outputs[0], q.n.get('Material Output').inputs[0]); return q.m
 COIN = lambda: thin((.24, .35, .15), (.56, .61, .33), .66, spot=(.72, .56, .28))
@@ -17,10 +18,16 @@ STEM = lambda: leaf((.17, .20, .09))
 def bark():
     q = N('bark'); p = q.add('TexCoord').outputs['Object']; mp = q.add('Mapping'); mp.inputs['Scale'].default_value = (5, 5, 1.1); q.l.new(p, mp.inputs['Vector']); a = q.noise(1.8, 9, .72, mp.outputs[0], .8); r = q.noise(7, 5, .6, q.pos())
     return q.out(q.mix(q.ramp(r, [(.6, (0, 0, 0)), (.68, (.7,) * 3)]), q.ramp(a, [(.3, (.13, .11, .09)), (.5, (.44, .40, .33)), (.72, (.68, .63, .53))]), (.42, .38, .16)), .9, q.bump(a, 1, .05))
-def discs(C, D, R, mat, name='leaf', k=6, cup=.18, split=0.0, seed=0):
-    """many small round leaves at C, facing D, radius R (numpy)"""
-    rng = np.random.default_rng(seed); n = len(C); D = D / np.linalg.norm(D, axis=1, keepdims=True); H = np.where(np.abs(D[:, 2:3]) < .9, np.array([[0, 0, 1.]]), np.array([[1., 0, 0]])); U = np.cross(D, H); U /= np.linalg.norm(U, axis=1, keepdims=True); V = np.cross(D, U); a0 = rng.random(n) * 6.283; v = [C + D * (R * cup)[:, None] * -1]
-    for i in range(k): a = a0 + 6.283 * i / k; rr = R * (1 - split * (np.abs(np.sin(a - a0)) < .3)); v.append(C + (np.cos(a) * rr)[:, None] * U + (np.sin(a) * rr)[:, None] * V)
+def discs(C, D, R, mat, name='leaf', k=6, cup=.18, split=0.0, seed=0, tip=None, lay=1.0):
+    """many small leaves at C, facing D, radius R (numpy). Each is folded along its rib, curled, uneven, and hangs by its stalk"""
+    rng = np.random.default_rng(seed); n = len(C); blade = split == 0 and cup > 0 and k >= 5; k = max(k, 9) if blade else k; D = D / np.linalg.norm(D, axis=1, keepdims=True); tp = .55 if tip is None else tip
+    if blade: G = np.array([[.12, .05, -lay]]) + rng.normal(0, .55, (n, 3)); U = G - D * np.sum(G * D, 1, keepdims=True); bad = np.linalg.norm(U, axis=1) < .05; U[bad] = np.cross(D[bad], [[.3, .9, .2]])
+    else: H = np.where(np.abs(D[:, 2:3]) < .9, np.array([[0, 0, 1.]]), np.array([[1., 0, 0]])); U = np.cross(D, H)
+    U /= np.linalg.norm(U, axis=1, keepdims=True); V = np.cross(D, U); a0 = np.zeros(n) if blade else rng.random(n) * 6.283; v = [C + D * (R * cup)[:, None] * -1]; fold = rng.uniform(.10, .60, n); curl = rng.uniform(-.15, .75, n); wd = rng.uniform(.62, .95, n)
+    for i in range(k):
+        a = a0 + 6.283 * i / k; c, q = np.cos(a), np.sin(a); rr = R * (1 - split * (np.abs(np.sin(a - a0)) < .3)) * rng.uniform(.84, 1.12, n)
+        if blade: rr = rr * (1 + tp * np.clip(c, 0, 1) ** 5 - .30 * np.clip(-c, 0, 1) ** 9); v.append(C + (c * rr)[:, None] * U + (q * rr * wd)[:, None] * V + D * (R * (fold * np.abs(q) - curl * np.clip(c, 0, 1) ** 2 - .1))[:, None])
+        else: v.append(C + (c * rr)[:, None] * U + (q * rr)[:, None] * V + D * (R * rng.uniform(-.12, .16, n))[:, None])
     P = np.stack(v, 1).reshape(-1, 3); m = k + 1; b = (np.arange(n) * m)[:, None]; F = np.concatenate([np.concatenate([b, b + 1 + i, b + 1 + (i + 1) % k], 1) for i in range(k)]).astype(np.int32)
     me = bpy.data.meshes.new(name); me.vertices.add(len(P)); me.vertices.foreach_set('co', P.ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, 3, dtype=np.int32)); me.update(calc_edges=True); return isplant(link(me, name, mat, smooth=True))
 
@@ -38,7 +45,7 @@ def tree(loc, s=1.0, rot=0, seed=0, H=3.0, spread=3.1, n=15000, props=True, bare
         o = bpy.data.objects.new('limb', c); bpy.context.collection.objects.link(o); c.materials.append(bk); ob.append(o)
     def grow(p, d, r, L, lv):
         pts = [p]; q = p.copy(); k = 6
-        for i in range(k): d = (d + Vector((rnd.gauss(0, .20), rnd.gauss(0, .20), rnd.gauss(0, .10) + (.10 if lv < 2 else -.02)))).normalized(); q = q + d * L / k; pts.append(q.copy())
+        for i in range(k): d = (d + Vector((rnd.gauss(0, .20), rnd.gauss(0, .20), rnd.gauss(0, .10) + (.10 if lv < 2 else -.02))) + Vector((.045, .02, 0))).normalized(); q = q + d * L / k; pts.append(q.copy())
         limb(pts, r, r * .55)
         if lv >= 3 or r < .012: tips.append((q, d)); return
         for j in range(3 if lv else rnd.choice([2, 3])): a = rnd.uniform(-.9, .9); e = Matrix.Rotation(a, 3, 'Z') @ d; e.z = e.z * .35 + rnd.uniform(-.05, .30); grow(pts[rnd.choice([3, 4, 5, 6])], e.normalized(), r * .58, L * .70, lv + 1)
@@ -46,7 +53,7 @@ def tree(loc, s=1.0, rot=0, seed=0, H=3.0, spread=3.1, n=15000, props=True, bare
     for k in range(3):
         for j in range(2): a = 2.094 * k + 2.6 + j * 1.0 + rnd.uniform(-.2, .2); grow(P(1 - .16 * j, k), Vector((math.cos(a), math.sin(a), .42)).normalized(), .078, spread * .52, 1)
     if not bare:
-        rng = np.random.default_rng(seed); T = np.array([tuple(t[0]) for t in tips]); lvl = np.round(T[:, 2] / .42) * .42 + .10; T[:, 2] = T[:, 2] * .35 + lvl * .65; idx = rng.integers(0, len(T), n); off = rng.normal(0, 1, (n, 3)) * np.array([.34, .34, .075]); C = T[idx] + off; C[:, 2] -= .10 * (off[:, 0] ** 2 + off[:, 1] ** 2) / .2 * .5; D = rng.normal(0, .62, (n, 3)) + np.array([0, 0, .75]); ob.append(discs(C, D, rng.uniform(.030, .060, n), COIN(), 'coins', 6, .15, 0, seed))
+        rng = np.random.default_rng(seed); T = np.array([tuple(t[0]) for t in tips]); lvl = np.round(T[:, 2] / .42) * .42 + .10; T[:, 2] = T[:, 2] * .35 + lvl * .65; idx = rng.integers(0, len(T), n); off = rng.normal(0, 1, (n, 3)) * np.array([.34, .34, .075]); C = T[idx] + off; C[:, 2] -= .10 * (off[:, 0] ** 2 + off[:, 1] ** 2) / .2 * .5; D = rng.normal(0, .62, (n, 3)) + np.array([0, 0, .75]); ob.append(discs(C, D, rng.uniform(.030, .060, n), COIN(), 'coins', 6, .15, 0, seed)); m = n // 14; idx = rng.integers(0, len(T), m); C = T[idx] + rng.normal(0, 1, (m, 3)) * np.array([.38, .38, .09]); ob.append(discs(C, rng.normal(0, .7, (m, 3)) + np.array([0, 0, .4]), rng.uniform(.025, .05, m), thin((.30, .17, .06), (.62, .45, .17), .55), 'dry', 8, .3, 0, seed + 5))
         m = n // 40; idx = rng.integers(0, len(T), m); C = T[idx] + rng.normal(0, 1, (m, 3)) * np.array([.36, .36, .06]) + np.array([0, 0, .06]); ob.append(discs(C, rng.normal(0, .5, (m, 3)) + np.array([0, 0, .6]), rng.uniform(.04, .065, m), PETAL(), 'blossom', 6, .45, 0, seed + 1))
         for i in range(26): t = Vector(T[rng.integers(0, len(T))]); L = rnd.uniform(.25, .9); ob.append(tube([tuple(t), tuple(t + Vector((.02, .01, -L)))], .003, ropem(), res=2)); q = slab(cam_pts(.075, 4), .004, bronze(rnd.choice([.1, .5, .85]), .3), Matrix.Translation(t + Vector((.02, .01, -L - .04))) @ Matrix.Rotation(rnd.random() * 3, 4, 'Z') @ Matrix.Rotation(1.57, 4, 'X'), 0, 'tag'); ob.append(q)
     for o in ob: o['rel'] = [x for row in o.matrix_basis for x in row]; o.matrix_basis = M @ o.matrix_basis
@@ -100,16 +107,32 @@ def bells(pts, h=.5, seed=0, open_=False):
         for j in range(4): t = rnd.random() * 6.3; C.append((p[0] + .05 * math.cos(t), p[1] + .05 * math.sin(t), p[2] + rnd.uniform(.02, .16)))
     if C: C = np.array(C); discs(C, np.random.default_rng(seed).normal(0, .5, (len(C), 3)) + np.array([0, 0, .7]), np.full(len(C), .035), COIN(), 'bl', 5, .2)
 def vine(M, w, h, n=900, seed=0, mat=None, sz=.05, hang=True, flowers=.02):
-    """ropevine: three-strand stems, paired coin leaves"""
-    rnd = random.Random(seed); C, D = [], []; m = max(3, int(w * 2.4)); R3 = M.to_3x3(); st = STEM(); F = []
-    for i in range(m):
-        x0 = rnd.uniform(-w / 2, w / 2); L = h * rnd.uniform(.3, 1) ** .8; ph = rnd.random() * 6; X = lambda t: x0 + .16 * math.sin(t * 5 + ph) * (.3 + t) + .05 * math.sin(t * 13); P = [M @ Vector((X(t), -.035 - .02 * math.sin(9 * t + ph), (h - t * L) if hang else t * L)) for t in np.linspace(0, 1, 14)]
-        for k in range(2): isplant(tube([tuple(p + Vector((.012 * math.cos(j * 1.3 + 3.1 * k), .012 * math.sin(j * 1.3 + 3.1 * k), 0))) for j, p in enumerate(P)], .008, st, res=2))
-        for _ in range(n // m):
-            t = rnd.random() ** .85; s = rnd.gauss(0, .10 + .10 * t); p = M @ Vector((X(t) + s, -.05 - rnd.uniform(0, .12), ((h - t * L) if hang else t * L) - abs(s) * .3)); (F if rnd.random() < flowers else C).append((tuple(p), tuple(R3 @ Vector((rnd.gauss(0, .5), -1, rnd.uniform(-.1, .9))))))
-    rng = np.random.default_rng(seed)
-    if C: discs(np.array([c[0] for c in C]), np.array([c[1] for c in C]), rng.uniform(sz * .55, sz * 1.25, len(C)), mat or thin((.13, .20, .075), (.36, .40, .15), .5), 'vine', 6, .2, 0, seed)
-    if F: discs(np.array([c[0] for c in F]), np.array([c[1] for c in F]), rng.uniform(sz * .7, sz * 1.1, len(F)), PETAL(), 'vf', 6, .5, 0, seed + 3)
+    """ropevine: old ropes of stem that fork, wander and hang clear of the wall; leaves thin out towards the tips, and some have died"""
+    rnd = random.Random(seed); R3 = M.to_3x3(); st = bark(); gs = STEM(); C, D, S, F, X = [], [], [], [], []; todo = []; paths = []; dz = -1 if hang else 1
+    for i in range(max(2, int(w * 1.7) + 1)): todo.append((rnd.gauss(0, w * .33), h + (.12 if hang else 0) if hang else 0.0, rnd.gauss(0, .25), h * min(1.05, .22 + rnd.expovariate(2.0)), .017 * rnd.uniform(.7, 1.5), rnd.random() < .3))
+    while todo and len(paths) < 90:
+        x, z, dr, L, r, free = todo.pop(0); P = []; l = 0; y = -.02 - .10 * free; ph = rnd.random() * 9
+        while l < L:
+            P.append((x, y - .035 * abs(math.sin(l * 6 + ph)) - (.22 * (l / h) if free else 0), z, l / max(L, .01))); dr = dr * .86 + rnd.gauss(0, .17); st_ = .085; x += dr * st_; z += dz * st_ * math.sqrt(max(.1, 1 - min(.9, dr * dr))); l += st_
+            if z < .03 or z > h + .2: break
+            if L > .35 and rnd.random() < .085: todo.append((x, z, dr + rnd.choice([-1, 1]) * rnd.uniform(.5, 1.0), (L - l) * rnd.uniform(.25, .8), r * .62, free or rnd.random() < .2))
+        if len(P) > 2: paths.append((P, r))
+    tot = sum(len(P) for P, _ in paths) or 1; per = n * 1.25 / tot; W = lambda p: M @ Vector(p)
+    for P, r in paths:
+        q = [tuple(W(p[:3])) for p in P]; o = tube(q, r * .8, st if r > .009 else gs, res=2)
+        for sp, p in zip(o.data.splines[0].points, P): sp.radius = max(.25, 1 - .8 * p[3])
+        isplant(o); clump = rnd.random() * 9
+        for i, p in enumerate(P):
+            dens = per * (1.5 - 1.1 * p[3]) * max(0, .75 + 1.1 * math.sin(i * .55 + clump)); m = int(dens) + (rnd.random() < dens % 1)
+            for j in range(m):
+                sd = rnd.choice([-1, 1]); g = rnd.uniform(.015, .13); c = W((p[0] + sd * g, p[1] - rnd.uniform(.0, .10), p[2] + rnd.gauss(-.02, .035))); d = tuple(R3 @ Vector((rnd.gauss(sd * .35, .45), -1, rnd.uniform(-.15, 1.0)))); k = sz * rnd.uniform(.5, 1.35) * (1.1 - .55 * p[3]); u = rnd.random()
+                if u < flowers: F.append((tuple(c), d, k))
+                elif u < flowers + .07: X.append((tuple(c), d, k * .8))
+                else: C.append((tuple(c), d, k))
+    A = lambda L, i: np.array([l[i] for l in L], float)
+    if C: discs(A(C, 0), A(C, 1), A(C, 2), mat or thin((.075, .13, .05), (.34, .39, .14), .5), 'vine', 9, .2, 0, seed)
+    if X: discs(A(X, 0), A(X, 1), A(X, 2), thin((.24, .13, .05), (.50, .33, .14), .4), 'vdead', 9, .4, 0, seed + 7, .9)
+    if F: discs(A(F, 0), A(F, 1), A(F, 2) * .9, PETAL(), 'vf', 6, .5, 0.01, seed + 3)
 def plumes(pts, s=.34, seed=0, mat=None):
     """salt grass with a pale head"""
     tufts(pts, s, seed, mat or thin((.24, .25, .10), (.47, .42, .20), .4), 9); rnd = random.Random(seed); C = []; st = STEM(); v = []

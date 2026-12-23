@@ -610,4 +610,5 @@ if __name__ == '__main__':
     tide = sys.argv[1]; names = sys.argv[2].split(',')
     if all(os.path.exists(f'{OUT}/{n}_{tide}.exr') for n in names) and os.environ.get('SKIP'): sys.exit()
     reset(); world(**SKY[tide]); build(tide, float(os.environ.get('DETAIL', 1.6)))
-    for n in names: x, y, z = NODES[n]; pano((x, y, z + EYE)); render(f'{n}_{tide}')
+    from age import age_all
+    for n in names: x, y, z = NODES[n]; pano((x, y, z + EYE)); back = age_all((x, y, z + EYE), 26, float(os.environ.get('FINE', 1.0))); render(f'{n}_{tide}'); back()

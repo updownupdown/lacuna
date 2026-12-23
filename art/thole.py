@@ -103,6 +103,21 @@ class N:
         x.inputs['Roughness'].default_value = rough; x.inputs['Distortion'].default_value = dist
         if vec: s.l.new(vec, x.inputs['Vector'])
         return x.outputs[0]
+    def attr(s, n):
+        x = s.add('Attribute'); x.attribute_name = n; return x.outputs['Fac']
+    def combed(s, scale, vec):
+        """honeycomb pits that salt eats: 1 in a hole, 0 on the walls between"""
+        x = s.add('TexVoronoi'); x.inputs['Scale'].default_value = scale; x.inputs['Randomness'].default_value = 1; w = s.add('VectorMath', operation='ADD'); s.l.new(vec, w.inputs[0]); n = s.add('TexNoise'); n.inputs['Scale'].default_value = scale * .55; n.inputs['Detail'].default_value = 3; s.l.new(vec, n.inputs['Vector']); k = s.add('VectorMath', operation='SCALE'); k.inputs[3].default_value = 1.1 / scale; s.l.new(n.outputs[1], k.inputs[0]); s.l.new(k.outputs[0], w.inputs[1]); s.l.new(w.outputs[0], x.inputs['Vector']); return s.ramp(x.outputs['Distance'], [(.22, (1, 1, 1)), (.48, (0, 0, 0))])
+    def aged(s, col, h, p, base, k=1.0, tide=True):
+        """what the sea does to any stone: pale worn corners, dirt in every hollow, honeycomb, black crust, salt bloom, rust from above. Returns colour, height"""
+        we, pi = s.attr('wear'), s.attr('pit'); m1 = s.ramp(s.noise(.85, 7, .7, p), [(.38, (0, 0, 0)), (.53, (1, 1, 1))]); hc = s.math('MAXIMUM', s.combed(15, p), s.math('MULTIPLY', s.combed(33, p), .8)); hm = s.math('MULTIPLY', hc, s.ramp(s.noise(1.7, 6, .7, p), [(.40, (0, 0, 0)), (.55, (1, 1, 1))]))
+        col = s.mix(s.math('MULTIPLY', hm, .62 * k), col, tuple(c * .24 for c in base)); f = s.noise(60, 4, .7, p); col = s.mix(1, col, s.ramp(f, [(.25, (.72,) * 3), (.5, (1, 1, 1)), (.75, (1.22, 1.2, 1.15))]), 'MULTIPLY')
+        cr = s.math('MULTIPLY', m1, s.ramp(s.noise(4.2, 9, .76, p), [(.40, (0, 0, 0)), (.55, (1, 1, 1))])); col = s.mix(s.math('MULTIPLY', cr, .72 * k), col, (.085, .078, .066))
+        bl = s.math('MULTIPLY', s.ramp(s.noise(.62, 6, .7, p, .6), [(.47, (0, 0, 0)), (.60, (1, 1, 1))]), s.ramp(s.noise(11, 8, .75, p), [(.42, (0, 0, 0)), (.60, (.8,) * 3)])); col = s.mix(s.math('MULTIPLY', bl, .75 * k), col, (.72, .69, .61))
+        mp = s.add('Mapping'); mp.inputs['Scale'].default_value = (2.6, 2.6, .13); s.l.new(p, mp.inputs['Vector']); ru = s.math('MULTIPLY', s.ramp(s.noise(1, 5, .62, mp.outputs[0]), [(.57, (0, 0, 0)), (.68, (.85,) * 3)]), s.ramp(s.noise(.5, 3, .5, p), [(.46, (0, 0, 0)), (.55, (1, 1, 1))])); col = s.mix(s.math('MULTIPLY', ru, k), col, (.27, .125, .05))
+        gr = s.math('MULTIPLY', s.ramp(s.noise(1.15, 6, .7, p, .4), [(.52, (0, 0, 0)), (.62, (1, 1, 1))]), s.ramp(s.noise(17, 7, .74, p), [(.40, (0, 0, 0)), (.55, (.9,) * 3)])); col = s.mix(s.math('MULTIPLY', gr, .6 * k), col, (.135, .145, .06)); oc = s.math('MULTIPLY', s.ramp(s.noise(2.3, 5, .65, p), [(.56, (0, 0, 0)), (.62, (1, 1, 1))]), s.ramp(s.noise(13, 6, .7, p), [(.48, (0, 0, 0)), (.54, (1, 1, 1))])); col = s.mix(s.math('MULTIPLY', oc, .72 * k), col, (.55, .33, .075))
+        ed = s.math('MULTIPLY', we, s.ramp(s.noise(9, 6, .7, p), [(.32, (.15,) * 3), (.6, (1, 1, 1))]), clamp=True); col = s.mix(s.math('MULTIPLY', ed, .50), col, tuple(min(1, c * 1.28) for c in base)); dk = s.math('MAXIMUM', s.math('MULTIPLY', we, -1.0), s.math('MULTIPLY', pi, .85), clamp=True); col = s.mix(s.math('MULTIPLY', dk, .72), col, tuple(c * .20 for c in base))
+        return col, s.math('SUBTRACT', s.math('ADD', h, s.math('MULTIPLY', f, .10)), s.math('MULTIPLY', hm, .55))
     def pos(s):
         return s.add('NewGeometry').outputs['Position']
     def ramp(s, f, stops):
@@ -182,7 +197,7 @@ def stone(base=(.56, .49, .39), brick=(1.1, .46), joint=.012, tide=True, rough=.
     col = q.mix(q.ramp(dn, [(.5, (0, 0, 0)), (.72, (dirt,) * 3)]), col, (.13, .12, .10))
     li = q.noise(5.5, 9, .72, p)
     col = q.mix(q.ramp(li, [(.62, (0, 0, 0)), (.68, (.55,) * 3)]), col, (.52, .42, .14))
-    r = rough
+    r = rough; col, h = q.aged(col, h, p, base, 1.0 if dirt else .5)
     if tide:
         m, z, _ = tide_mask(q)
         salt = q.math('MULTIPLY', q.math('SUBTRACT', 1, q.math('MULTIPLY', q.math('ABSOLUTE', q.math('SUBTRACT', z, 4.62)), 2.3), clamp=True), q.ramp(q.noise(8, 7, .72, p), [(.40, (0, 0, 0)), (.62, (1, 1, 1))])); col = q.mix(q.math('MULTIPLY', salt, 0 if INDOORS else .62), col, (.70, .67, .60))
@@ -229,7 +244,7 @@ def wood(base=(.30, .22, .15), axis='Z', tide=False, grey=.5, scale=1.0):
     mp = q.add('Mapping'); k = [9 * scale] * 3; k['XYZ'.index(axis)] = .55 * scale; mp.inputs['Scale'].default_value = k; q.l.new(p, mp.inputs['Vector'])
     g = q.noise(1.6, 9, .7, mp.outputs[0], .6); f = q.noise(1.2, 5, .6, q.pos())
     col = q.ramp(g, [(.3, tuple(c * .35 for c in base)), (.5, base), (.72, tuple(c * 1.55 for c in base))])
-    col = q.mix(q.math('MULTIPLY', f, grey), col, (.40, .385, .35))
+    col = q.mix(q.math('MULTIPLY', f, min(1, grey + .25)), col, (.40, .385, .35)); k2 = [26 * scale] * 3; k2['XYZ'.index(axis)] = .8 * scale; m2 = q.add('Mapping'); m2.inputs['Scale'].default_value = k2; q.l.new(p, m2.inputs['Vector']); sp = q.ramp(q.noise(1, 4, .6, m2.outputs[0], .3), [(.33, (1, 1, 1)), (.39, (0, 0, 0))]); col = q.mix(q.math('MULTIPLY', sp, .85), col, (.028, .022, .016)); st = q.noise(1.9, 8, .74, q.pos()); col = q.mix(q.ramp(st, [(.42, (0, 0, 0)), (.60, (.72,) * 3)]), col, (.10, .085, .065)); col = q.mix(q.math('MULTIPLY', q.attr('wear'), .55, clamp=True), col, (.56, .50, .41)); col = q.mix(q.math('MULTIPLY', q.attr('pit'), .8, clamp=True), col, (.04, .032, .024)); g = q.math('SUBTRACT', g, q.math('MULTIPLY', sp, .5))
     r = .75
     if tide:
         m, z, _ = tide_mask(q); col = q.mix(q.math('MULTIPLY', m, .85), col, (.05, .052, .03)); r = q.math('SUBTRACT', .75, q.math('MULTIPLY', m, .35))
@@ -242,12 +257,13 @@ def bronze(verd=.45, polish=.35, base=(.50, .30, .13)):
     m = q.ramp(q.math('ADD', q.math('MULTIPLY', a, .7), q.math('MULTIPLY', b, .3)), [(.62 - verd * .4, (0, 0, 0)), (.74 - verd * .3, (1, 1, 1))])
     col = q.mix(m, q.mix(b, base, tuple(c * .45 for c in base)), q.mix(q.ramp(q.noise(.9, 7, .7, pp), [(.42, (0, 0, 0)), (.62, (.75,) * 3)]), q.mix(b, (.085, .185, .155), (.25, .385, .305)), (.115, .095, .06)))
     q.l.new(q.math('SUBTRACT', 1, q.math('MULTIPLY', m, .85)), q.b.inputs['Metallic'])
-    return q.out(col, q.math('ADD', polish, q.math('MULTIPLY', m, .45)), q.bump(q.math('ADD', b, a), .16, .008))
+    mp = q.add('Mapping'); mp.inputs['Scale'].default_value = (14, 14, .9); q.l.new(pp, mp.inputs['Vector']); col = q.mix(q.math('MULTIPLY', q.ramp(q.noise(1, 5, .65, mp.outputs[0]), [(.52, (0, 0, 0)), (.66, (.8,) * 3)]), m), col, (.36, .50, .42)); sp = q.ramp(q.noise(42, 5, .7, pp), [(.60, (0, 0, 0)), (.68, (1, 1, 1))]); col = q.mix(q.math('MULTIPLY', sp, .7), col, (.05, .06, .045)); col = q.mix(q.math('MULTIPLY', q.attr('wear'), .75, clamp=True), col, (.60, .38, .17))
+    return q.out(col, q.math('ADD', polish, q.math('MULTIPLY', m, .45)), q.bump(q.math('SUBTRACT', q.math('ADD', b, a), q.math('MULTIPLY', sp, .6)), .45, .012))
 
 @cached
 def iron():
-    q = N('iron'); p = q.pos(); a = q.noise(6, 8, .7, p)
-    return q.out(q.ramp(a, [(.35, (.05, .05, .055)), (.6, (.11, .095, .085)), (.75, (.23, .115, .055))]), .6, q.bump(a, .4, .01), .7)
+    q = N('iron'); p = q.pos(); a = q.noise(6, 8, .7, p); b = q.noise(34, 6, .75, p)
+    return q.out(q.ramp(q.math('ADD', q.math('MULTIPLY', a, .6), q.math('MULTIPLY', b, .4)), [(.32, (.035, .03, .03)), (.45, (.115, .07, .045)), (.56, (.25, .115, .05)), (.70, (.40, .20, .085))]), .85, q.bump(q.math('ADD', a, b), .9, .02), .15)
 
 @cached
 def lead():

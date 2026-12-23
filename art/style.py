@@ -20,7 +20,7 @@ def oldpaint(col, wear=.5, tide=False):
     q = N('oldpaint'); p = q.add('TexCoord').outputs['Object']; w = q.pos(); isl = q.add('NewGeometry').outputs['Random Per Island']
     mp = q.add('Mapping'); mp.inputs['Scale'].default_value = (9, 9, .8); q.l.new(p, mp.inputs['Vector']); g = q.noise(1.6, 9, .7, mp.outputs[0], .5)
     wd = q.ramp(g, [(.3, (.08, .065, .05)), (.52, (.27, .235, .19)), (.74, (.44, .41, .36))]); a = q.noise(3.4, 9, .75, w); m = q.ramp(q.math('ADD', q.math('MULTIPLY', a, .65), q.math('MULTIPLY', g, .35)), [(wear - .05, (1, 1, 1)), (wear + .05, (0, 0, 0))])
-    c = q.mix(q.noise(1.2, 6, .6, w), tuple(x * .6 for x in col), tuple(min(1, x * 1.25) for x in col)); c = q.mix(m, wd, c); c = q.mix(1, c, q.ramp(isl, [(0, (.62,) * 3), (1, (1.2,) * 3)]), 'MULTIPLY'); r = .78
+    c = q.mix(q.noise(1.2, 6, .6, w), tuple(x * .6 for x in col), tuple(min(1, x * 1.25) for x in col)); c = q.mix(m, wd, c); c = q.mix(1, c, q.ramp(isl, [(0, (.62,) * 3), (1, (1.2,) * 3)]), 'MULTIPLY'); c = q.mix(q.math('MULTIPLY', q.attr('wear'), .8, clamp=True), c, (.47, .43, .36)); c = q.mix(q.math('MULTIPLY', q.attr('pit'), .8, clamp=True), c, (.05, .04, .03)); r = .78
     if tide: k, z, _ = tide_mask(q); c = q.mix(q.math('MULTIPLY', k, .82), c, (.055, .06, .032)); r = q.math('SUBTRACT', .78, q.math('MULTIPLY', k, .35))
     return q.out(c, r, q.bump(q.math('ADD', g, q.math('MULTIPLY', m, .25)), .7, .015))
 SEA_, SUN_ = (.045, .13, .16), (.50, .33, .13)
@@ -32,11 +32,11 @@ def laid(base=PALE, tide=True, odd=.055):
     col = q.ramp(med, [(.27, tuple(c * .42 for c in base)), (.5, base), (.74, tuple(min(1, c * 1.3) for c in base))])
     col = q.mix(1, col, q.ramp(isl, [(0, (.55, .54, .53)), (.3, (.84, .82, .79)), (.6, (1.02, .98, .92)), (1 - odd - .001, (1.16, 1.06, .92)), (1 - odd, (.80, .60, .47)), (1, (.92, .74, .60))]), 'MULTIPLY'); col = q.mix(q.math('MULTIPLY', pits, .20), col, (.13, .11, .085))
     dr = q.add('Mapping'); dr.inputs['Scale'].default_value = (1.7, 1.7, .11); q.l.new(p, dr.inputs['Vector']); col = q.mix(q.ramp(q.noise(1, 7, .68, dr.outputs[0]), [(.50, (0, 0, 0)), (.70, (.75,) * 3)]), col, (.105, .09, .07)); li = q.noise(5, 9, .74, p); col = q.mix(q.ramp(li, [(.61, (0, 0, 0)), (.66, (.6,) * 3)]), col, (.46, .37, .13)); col = q.mix(q.ramp(q.noise(7.5, 9, .74, pp), [(.63, (0, 0, 0)), (.67, (.7,) * 3)]), col, (.55, .54, .48))
-    h = q.math('SUBTRACT', q.math('ADD', q.math('MULTIPLY', med, .6), q.math('MULTIPLY', fine, .22)), q.math('MULTIPLY', pits, .3)); r = .9
+    h = q.math('SUBTRACT', q.math('ADD', q.math('MULTIPLY', med, .6), q.math('MULTIPLY', fine, .22)), q.math('MULTIPLY', pits, .3)); r = .9; col, h = q.aged(col, h, pp, base)
     if tide:
         m, z, _ = tide_mask(q); salt = q.math('MULTIPLY', q.math('SUBTRACT', 1, q.math('MULTIPLY', q.math('ABSOLUTE', q.math('SUBTRACT', z, 4.75)), 2.0), clamp=True), q.ramp(q.noise(7, 7, .72, p), [(.40, (0, 0, 0)), (.62, (1, 1, 1))])); col = q.mix(q.math('MULTIPLY', salt, 0 if INDOORS else .7), col, (.74, .71, .64))
         shell = q.math('MULTIPLY', q.math('SUBTRACT', 1, q.math('MULTIPLY', q.math('ABSOLUTE', q.math('SUBTRACT', z, 3.5)), 1.1), clamp=True), q.ramp(q.noise(30, 3, .6, p), [(.52, (0, 0, 0)), (.58, (1, 1, 1))])); weed = q.ramp(q.noise(7, 8, .7, p), [(.3, (.026, .032, .016)), (.55, (.072, .078, .034)), (.75, (.16, .14, .08))]); weed = q.mix(q.math('MULTIPLY', shell, .85), weed, (.56, .53, .47)); col = q.mix(q.math('MULTIPLY', m, .93), col, weed); r = q.math('SUBTRACT', .9, q.math('MULTIPLY', m, .42)); h = q.math('ADD', h, q.math('MULTIPLY', q.math('MULTIPLY', q.noise(18, 6, .7, p), m), .6))
-    return q.out(col, r, q.bump(h, .8, .06))
+    return q.out(col, r, q.bump(h, .95, .07))
 
 def span_cut(x0, x1, cuts):
     s = [(x0, x1)]

@@ -573,4 +573,4 @@ if __name__ == '__main__':
         thole.INDOORS = True; os.environ.pop('DRY', None); reset(); f, sts = ROOMS[nm]; eye = f(*([st] if st else [])); pano(eye); reg = None
         if n in PATCH and not os.environ.get('WHOLE'):
             import json; u0, v0, u1, v1 = region_of(PATCH[n], eye); W, H = PANO_W, round(PANO_W * LAT * 2 / 360); reg = (u0, 1 - v1, u1, 1 - v0); json.dump([u0, v0, u1, v1], open(f'{OUT}/{fn}.json', 'w'))
-        render(fn, reg)
+        from age import age_all; age_all(eye, 14, .75, True); render(fn, reg)

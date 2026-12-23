@@ -19,13 +19,13 @@ def grade_file(n, **g): post.OUT = F; rgb, a, z, ix = post.load(f'{F}/{n}.exr');
 def pano():
     meta = json.load(open(ROOT + '/src/panos.json')) if os.path.exists(ROOT + '/src/panos.json') else dict(patches={}, v={})
     done = []
-    for p in sorted(glob.glob(F + '/*.exr') + glob.glob(F + '4/*.exr')):
+    for p in sorted(glob.glob(F + '/*.exr') + [max((q for q in (F + '6/' + n, F + '4/' + n) if os.path.exists(q)), key=lambda q: '6/' in q) for n in sorted({os.path.basename(q) for q in glob.glob(F + '4/*.exr') + glob.glob(F + '6/*.exr')})]):
         n = os.path.basename(p)[:-4]; base = n.rsplit('_', 1)
         if base[-1] not in ('high', 'mid', 'day'): continue
         nm, t = base
         if nm in EYES:
             if os.path.dirname(p) == F: continue   # the first, plainer island
-            post.OUT = F + '4'
+            post.OUT = os.path.dirname(p)
             dst = PD + nm + ('_day' if t == 'high' else '_dusk')
             if newer(p, dst + '.webp'): post.go_pano(n, dst, nm, q=89, **(G.get(n) or G.get(nm) or (DAY if t == 'high' else DUSK))); done.append(dst)
         else:
