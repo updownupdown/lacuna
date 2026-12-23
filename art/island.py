@@ -323,14 +323,16 @@ def tablet(key, width, loc, rot=0, ppu=60, base=(.50, .43, .335), tide=False, th
 
 def dial(r, loc, rot, hands=2):
     """27 hour dial, top mark hacked away"""
+    had = set(bpy.data.objects)
     M = Matrix.Translation(loc) @ Euler3(rot); b = bronze(.35, .3)
     def put(o): o.matrix_basis = M @ o.matrix_basis; return o
     o = lathe([(0, 0), (r, 0), (r, .05), (r * .94, .09), (r * .74, .07), (0, .07)], (0, 0, 0), b, 72); o.matrix_basis = M @ Matrix.Rotation(math.pi / 2, 4, 'X')
     for i in range(-13, 14):
-        a = 2 * math.pi * i / 27; mk = put(box((.035 * r, .03, .16 * r), (0, 0, 0), lead() if i == 0 else iron(), bev=0)) if i else None
+        a = 2 * math.pi * i / 27; mk = put(box((.035 * r, .03, .16 * r), (0, 0, 0), flat((.86, .80, .66), .8), bev=0)) if i else None
         if mk: mk.matrix_basis = M @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Translation((0, -.1, r * .76))
     for i in range(hands):
-        a = (2.2, -1.1)[i]; h = box((.07 * r, .03, (.72, .55)[i] * r), (0, 0, 0), iron(), bev=.005); h.matrix_basis = M @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Translation((0, -.13 - i * .03, -.08 * r))
+        a = (2.2, -1.1)[i]; h = box((.07 * r, .03, (.72, .55)[i] * r), (0, 0, 0), flat((.05, .042, .036), .6), bev=.005); h.matrix_basis = M @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Translation((0, -.13 - i * .03, -.08 * r))
+    for o in set(bpy.data.objects) - had: o['keep'] = 1   # its marks are there to be counted
 
 def signs():
     st = stone(LIME, None)

@@ -12,7 +12,7 @@ DAY = dict(exposure=.41, haze=(35, 420, (.95, 1.18, 1.38), .5), glow=.04, sat=1.
 DUSK = dict(exposure=.95, haze=(20, 260, (.6, .42, .36), .5), glow=.07, sat=1.08, curve=.2)
 G = dict(landing=dict(DAY, exposure=.37), landing_mid=DUSK, street=dict(DAY, exposure=1.42, haze=(18, 260, (.62, .74, .78), .4), curve=.15), threshold_mid=dict(DUSK, exposure=1.8))
 ROOM = dict(exposure=.85, glow=.06, sat=1.06)
-RG = dict(undercroft=dict(ROOM, exposure=1.4), undercroft_empty=dict(ROOM, exposure=1.4), gateroom=dict(ROOM, exposure=1.5), gateroom_open=dict(ROOM, exposure=.9), ending=dict(DUSK, exposure=.72, haze=None), foundry=dict(ROOM, exposure=1.15), foundry_taken=dict(ROOM, exposure=1.15), study=dict(ROOM, exposure=.95))
+RG = dict(ledge=dict(ROOM, exposure=1.08), undercroft=dict(ROOM, exposure=1.4), undercroft_empty=dict(ROOM, exposure=1.4), gateroom=dict(ROOM, exposure=1.5), gateroom_open=dict(ROOM, exposure=.9), ending=dict(DUSK, exposure=.72, haze=None), foundry=dict(ROOM, exposure=1.15), foundry_taken=dict(ROOM, exposure=1.15), study=dict(ROOM, exposure=.95))
 DG = dict(lever=dict(exposure=.42, vig=.2, glow=.03), lever_mid_c=dict(exposure=.95, vig=.2), tanks=dict(exposure=.95, vig=.2))
 def newer(src, dst): return not os.path.exists(dst) or os.path.getmtime(src) > os.path.getmtime(dst) or os.environ.get('FORCE')
 def grade_file(n, **g): post.OUT = F; rgb, a, z, ix = post.load(f'{F}/{n}.exr'); return post.grade(rgb, z, **g), a
