@@ -30,14 +30,14 @@ export const NODES = {
     { kind: 'go', to: 'threshold', at: [4, 53.5, .8], r: 4.5, if: s => s.tide === 'slack', boat: 1 },
     { kind: 'say', text: s => s.tide === 'high' ? 'A great door in the far cliff. The water stands halfway up it.' : 'A great door in the far cliff. Its doorstep hangs a boat’s length above the mud.', at: [6, 55, 3], r: 5, if: s => s.tide !== 'slack' }] },
   stairs: { eye: P(-21.4, -7.9, 5.26), img: 'stairs', out: true, name: 'The top of the steps', yaw: -.1, spots: [
-    { kind: 'go', to: 'crane', at: [-14.4, -10.6, 5.3], r: 1.8 }, { kind: 'go', to: 'westshore', at: [-29.8, -11.6, 6.4], r: 1.5 }, { kind: 'go', to: 'street', at: [-22, 1.5, -.6], r: 2.6, if: s => s.tide === 'low' },
+    { kind: 'go', to: 'crane', at: [-14.4, -10.6, 5.3], r: 1.8 }, { kind: 'go', to: 'westshore', at: [-29.8, -11.6, 6.4], r: 1.5 }, { kind: 'go', to: 'street', at: [-24.9, 12.2, -3.4], r: 2.6, if: s => s.tide === 'low' },
     { kind: 'say', text: 'The steps go down into the water. There are roofs under there.', at: [-22, -2.5, 3.2], r: 3, if: s => s.tide !== 'low' }] },
   street: { eye: P(-24.6, 7, -3.6), img: 'street', out: true, low: true, name: 'The drowned street', yaw: 0, spots: [
-    { kind: 'go', to: 'stairs', at: [-22, 1, -1.8], r: 1.7 }, { kind: 'go', to: 'streetend', at: [-24.7, 17.6, -3.2], r: 1.6 }, { kind: 'rub', key: 'mural', at: [-20.3, 6.75, -1.7], r: 1.6 },
+    { kind: 'go', to: 'stairs', at: [-22.4, 3.7, -2.3], r: 1.7 }, { kind: 'go', to: 'streetend', at: [-24.7, 17.6, -3.2], r: 1.6 }, { kind: 'rub', key: 'mural', at: [-20.3, 6.75, -1.7], r: 1.6 },
     { kind: 'rub', key: 'songwater', at: [-26.3, 1.8, -2.4], r: 1.7 }, { kind: 'rub', key: 'open', at: [-29.66, 10.2, -.9], r: .8 }, { kind: 'rub', key: 'shut', at: [-29.25, 3.5, -.9], r: .8 }, { kind: 'rub', key: 'shut', at: [-20.56, 11.2, -.9], r: .75 }] },
   east: { eye: P(21.5, -8.6, 5.26), img: 'east', out: true, name: 'Below the headland', yaw: 1.3, spots: [
     { kind: 'go', to: 'square', at: [8, -14.5, 5.3], r: 2.2 }, { kind: 'go', to: 'boatstair', at: [25.5, -11, 6.6], r: 1.4, door: 1 }, { kind: 'rub', key: 'boatdoor', at: [25.26, -8.55, 7.1], r: 1.0 },
-    { kind: 'go', to: 'path', at: [30.5, -6.2, 6.6], r: 1.7 }] },
+    { kind: 'go', to: 'path', at: [24.4, -14.4, 5.3], r: 1.7 }] },
   wardendoor: { eye: P(41.6, 13.6, 16.9), img: 'wardendoor', out: true, name: 'The Warden’s house', yaw: .7, spots: [
     { kind: 'go', to: 'path', at: [40.6, 6.4, 14.0], r: 2 }, { kind: 'go', to: 'overlook', at: [42.5, 21.6, 16.5], r: 1.6 }, { kind: 'rub', key: 'wardendoor', at: [44.2, 16.7, 19.95], r: .75 }, { kind: 'dev', key: 'clock', at: [46.16, 15.83, 18.45], r: .8 },
     { kind: 'go', to: 'study', at: [44.4, 16.9, 17.9], r: 1.1, if: s => s.flags.warden, door: 1 }, { kind: 'say', text: 'Locked. There is no keyhole, only the clock beside it.', at: [44.4, 16.9, 17.9], r: 1.0, if: s => !s.flags.warden }] },
