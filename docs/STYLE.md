@@ -63,3 +63,11 @@ people have left: an empty court with a stump is the saddest thing on Thole.
 
 ## Hands
 Each writer has their own handwriting, drawn for this game (`art/hands.py`).
+
+## The gate wall and the older work
+The wall that holds the sea out is not masonry the islanders could have done: blocks as long as a boat, fitted dry, with seven
+bronze hoops behind them. The villagers' small coursed stone is built against it, on it and out of it.
+
+## Strake
+Same shapes, no village. Upturned boats on stone sills, cloth and driftwood: what people make in one winter. One court, badly
+laid by somebody who loved the tree. The gauge house is builders' work, clean in its lines and worn in its surfaces.

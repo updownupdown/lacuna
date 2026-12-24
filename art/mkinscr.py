@@ -69,6 +69,13 @@ bx = lambda i: 3.7 + i * 1.22
 I['songbronze'] = dict(w=13.4, h=3, items=[g('door', 'up', 1.5, 1.1, .85)] + [['l', bx(i) - .61, .35, bx(i) - .61, 2.65] for i in range(9)] + [x for i, v in enumerate(SONG['bronze']) for x in ([['c', bx(i), y, .10] for q, y in ((1, 2.05), (-1, .95)) if q != v] + ([['c', bx(i), 1.5 + .55 * v, .30], ['c', bx(i), 1.5 + .55 * v, .15]] if v else []))])
 I['songwater'] = dict(w=13.4, h=3, items=[g('door', 'up', 1.5, 1.1, .85), ['l', 2.9, 1.5, 13.0, 1.5]] + [x for i, v in enumerate(SONG['water']) for x in (['l', bx(i) - .42, .3, bx(i) - .42, 2.7], ['l', bx(i) + .42, .3, bx(i) + .42, 2.7], *[['l', bx(i) - .42, 1.5 + .75 * v + d, bx(i) + .42, 1.5 + .75 * v + d] for d in (-.16, 0, .16)])])
 import os
+# Strake
+GAUGE = [-38, -14, 3, 12, 17, 20, 21, 21]   # the still level, one line for every forty Wardens. The ninth line was never cut
+I['strakemark'] = dict(w=6, h=3, items=[g('hand', 'mid', 1.7, 1.5, .95), h(4.4, 1.5, .72)])
+I['campstone'] = dict(w=11, h=6.6, items=[g('person', 'mid', 5.5, 5.3, .95), ['l', .6, 4.0, 10.4, 4.0]] + [x for i, q in enumerate((20, 17, 24)) for x in (p('boatman', 2 + i * 3.5, 2.6, .95), n(q, 2 + i * 3.5, .95, 4, .42))])
+I['gaugedoor'] = dict(w=9, h=2.8, items=[g('hand', 'mid', 1.4, 1.4, .8), g('water', 'up', 3.9, 1.1, .8), h(5.9, 1.4, .60), g('water', 'down', 7.9, 1.7, .8)])
+I['gaugetable'] = dict(w=10.5, h=15.2, items=[g('person', 'up', 2.2, 13.4, .8), h(7.0, 13.7, .66), ['l', .5, 12.7, 10, 12.7]] + [x for i, v in enumerate(GAUGE + [None]) for x in ([n(i + 1, 2.2, 11.9 - i * 1.32, 3, .5)] + ([n(v, 7.0, 11.9 - i * 1.32, 4, .5)] if v is not None else [['l', 4.6, 11.9 - i * 1.32 - .45, 9.4, 11.9 - i * 1.32 - .45]]))])
+I['rule'] = dict(w=10, h=33, items=[x for v in range(31) for x in ([['l', 1.5, 1.5 + v, 1.5 + (3.0 if v % 9 == 0 else 2.0 if v % 3 == 0 else 1.1), 1.5 + v]] + ([n(v, 7.2, 1.5 + v, 4, .80)] if v % 9 == 0 else []))])
 json.dump(dict(pics=P, items=I), open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../public/src/inscriptions.json'), 'w'), separators=(',', ':'))
 if __name__ == '__main__':
     from glyph import from_inscr

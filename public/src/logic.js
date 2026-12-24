@@ -66,4 +66,9 @@ export const songOk = b => SONG.some((_, r) => SONG.every((x, i) => x === b[(i +
 // The song was kept three times. Each copy was spoiled, but never two of them at the same beat. null = broken away.
 export const COPIES = { stone: [1, 0, -1, 0, 1, null, null, null], bronze: [1, -1, -1, 1, 1, 0, -1, 0], water: [0, 0, 1, 0, -1, 0, -1, 0] };
 
+// 10. The gauge on Strake. The float rubs the rule bright from the ebb to the flood; what the table wants is the level when
+// the sea is still, halfway between. The eight lines above it climb and slow and stop. The ninth is lower.
+export const GAUGE = { table: [-38, -14, 3, 12, 17, 20, 21, 21], ebb: 11, flood: 27 };
+export const NINTH = digits((GAUGE.ebb + GAUGE.flood) / 2, 4);
+
 export const same = (a, b) => a.length === b.length && a.every((x, i) => Array.isArray(x) ? same(x, b[i]) : x === b[i]);

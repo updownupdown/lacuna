@@ -41,6 +41,22 @@ export const PAPERS = {
     '“There are eighty-one of you, and nine teachers. The eldest of you is eleven.\n\nKeep the wheel clear. Sing what we have taught you to sing. We have told you that we will come back for you when the sea is still. We have told you that so that you will sleep.”',
     '“We are not coming back. By the time you can read this you will have guessed.\n\nThe sea will go on rising for longer than we can imagine, and then it will stop. We have set a count to it, one mark for a tide. When there is nothing left of the count the water will have begun to go down, and there will be ground again.\n\nThen open the gate, and go.”',
     '“You do not have to keep any of this. It was only ever to bring you that far.”\n\nThey did not sign it. There is a smooth place where the names should be, and it was never cut. Nobody chiselled those out. They left them off.\n\nI have read this to my father. He told me I had it wrong.'] },
+  winter: { title: 'A page from a camp', hand: 'ilfra', pages: [
+    'Strake. Two hours’ row, and nobody from Thole has slept here in my lifetime.\n\nI came alone. By the end of the month there were sixty-one of us under three boats. They say nobody gave the word. They were on the quay with their bundles, and the water stopped, and they looked at each other.',
+    'We stay until the wind goes round. The children have cut our boats into the big stone, with the count of each, because I taught them to and now I cannot stop them.',
+    'There is a house at the top of the rock that none of us built. The door was not locked.\n\nIt has the look of a place that is waiting for somebody to come in and do a morning’s work.'] },
+  ossel2: { title: 'A note under a stone', hand: 'ossel', pages: [
+    'It took.\n\nI had one tree and no court, so I have made a court. Two hundred stones. I am not a mason, and it shows.',
+    'It has put out a leaf this week that I never saw on Thole. Paler, with a red edge. I have the old box here, and there is a place cut in it for a seed that would make a leaf like that.\n\nI used to say we had four kinds left. I think we had four kinds that would grow where we had put them.',
+    'The others go on when the wind turns. I have told them I will stay until it flowers.\n\nIf I am not here, the jars are by the wall. You know what I am going to ask.\n\nOssel'] },
+  gaugebook: { title: 'A copy of a keeper’s book', hand: 'ilfra', pages: [
+    'What is left of the book that was on this table. I have copied out the part I can read.\n\n“One line for every forty Wardens. Do not write down what it shows you when you come in. It shows you where the sea has got to. You are here to say where the sea is.”',
+    'There are eight lines on the wall. The first is a long way under the doorstep. They climb, and each climb is smaller than the one before it, and the last two are the same.',
+    'Three hundred and forty Wardens. The ninth line has been owing since before my father was born.\n\nI looked at the bronze. Then I looked again, and then I sat down on the edge of the well.\n\nI have not set it. I think it ought to be done by somebody who is not hoping.'] },
+  crown: { title: 'A letter held down by a stone', hand: 'ilfra', pages: [
+    'To whoever set the ninth line,\n\nThen you have seen it too. It is lower than the eighth. It is two marks on a bronze rule, and it has taken ten thousand years.',
+    'The sea has begun to go down.\n\nNot soon. Not for us, nor for anybody we will ever meet. But it has stopped, and turned, and now it is written on the wall where it belongs.',
+    'You can see Thole from up here. You can also see the other way, and on a clear evening there is something the other way that is not on any chart of my father’s. We are going to look at it.\n\nIf an old man comes with one bag and asks which way we went, tell him it was never a secret.\n\nIlfra'] },
   last: { title: 'A note on a chair', hand: 'marrec', pages: [
     'I heard it. After all this time I heard it, there in the middle of the song, where nothing was struck.\n\nBrannoch was right to laugh. A round hollow, sitting across the line. My men wrote it on every wall of Thole.',
     'Then the last mark went from the count. I had thought I would be afraid. There is nothing on that wall now, and I have never seen anything so finished.\n\nThere is a line cut over this gate, older than the rest. Ilfra read it to me once and I told her she had it wrong. When the sea is still and the count is empty, you may go.',

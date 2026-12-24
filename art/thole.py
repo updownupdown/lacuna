@@ -219,8 +219,9 @@ def rock(tide=True, base=(.47, .395, .30)):
     d = tuple(c * .42 for c in base); lt = tuple(min(1, c * 1.4) for c in base)
     col = q.ramp(q.math('ADD', q.math('MULTIPLY', s1, .65), q.math('MULTIPLY', f, .35)), [(.34, d), (.5, base), (.66, lt)])
     nz = q.sep(q.add('NewGeometry').outputs['Normal'])[2]
-    grass = q.ramp(q.noise(1.3, 8, .7, p), [(.3, (.10, .105, .040)), (.6, (.205, .185, .075)), (.8, (.32, .26, .13))])
+    grass = q.ramp(q.math('ADD', q.math('MULTIPLY', q.noise(1.3, 8, .7, p), .62), q.math('MULTIPLY', q.noise(26, 5, .75, p), .38)), [(.3, (.10, .105, .040)), (.6, (.205, .185, .075)), (.8, (.32, .26, .13))])
     gm = q.math('MULTIPLY', q.math('SUBTRACT', q.math('ADD', nz, q.math('MULTIPLY', q.math('SUBTRACT', f, .5), .9)), .63), 6, clamp=True)
+    gm = q.math('MULTIPLY', gm, q.math('SUBTRACT', 1, q.attr('bare'), clamp=True))
     wide = q.noise(.045, 6, .62, p); col = q.mix(1, col, q.ramp(wide, [(.34, (.55, .50, .45)), (.52, (.95, .92, .88)), (.68, (1.12, 1.0, .82))]), 'MULTIPLY')
     dr = q.add('Mapping'); dr.inputs['Scale'].default_value = (.9, .9, .055); q.l.new(p, dr.inputs['Vector']); col = q.mix(q.ramp(q.noise(1, 7, .68, dr.outputs[0]), [(.50, (0, 0, 0)), (.70, (.72,) * 3)]), col, (.115, .095, .07))
     h = q.math('ADD', q.math('MULTIPLY', s1, .8), q.math('ADD', q.math('MULTIPLY', f, .5), q.math('MULTIPLY', ff, .12)))
@@ -228,11 +229,14 @@ def rock(tide=True, base=(.47, .395, .30)):
     def edge(scale, stretch, w):
         m = q.add('Mapping'); m.inputs['Scale'].default_value = (scale, scale, scale * stretch); wv = q.add('VectorMath', operation='ADD'); nn = q.add('TexNoise'); nn.inputs['Scale'].default_value = .9; nn.inputs['Detail'].default_value = 6; q.l.new(p, nn.inputs['Vector']); sc = q.add('VectorMath', operation='SCALE'); sc.inputs[3].default_value = 1.6; q.l.new(nn.outputs[1], sc.inputs[0]); q.l.new(p, wv.inputs[0]); q.l.new(sc.outputs[0], wv.inputs[1]); q.l.new(wv.outputs[0], m.inputs['Vector'])
         v = q.add('TexVoronoi', feature='DISTANCE_TO_EDGE'); v.inputs['Scale'].default_value = 1; q.l.new(m.outputs[0], v.inputs['Vector']); return q.ramp(v.outputs['Distance'], [(0, (1, 1, 1)), (w, (0, 0, 0))])
+    cl, bt, ho = q.attr('cliff'), q.attr('bedtone'), q.attr('hollow'); lay_ = q.mix(1, col, q.ramp(bt, [(0, (.50, .47, .45)), (.35, (.84, .80, .74)), (.6, (1.06, 1.0, .90)), (.85, (1.30, 1.18, .98)), (1, (1.12, .84, .56))]), 'MULTIPLY'); col = q.mix(cl, col, lay_)
     c1 = edge(.34, 2.4, .045); c2 = edge(1.3, 2.0, .06); cm = q.ramp(q.noise(.5, 5, .65, p), [(.40, (.12,) * 3), (.58, (1, 1, 1))]); cr = q.math('MAXIMUM', q.math('MULTIPLY', c1, .9), q.math('MULTIPLY', q.math('MULTIPLY', c2, cm), .7))
     bd = q.add('Mapping'); bd.inputs['Scale'].default_value = (.10, .10, 2.3); bd.inputs['Rotation'].default_value = (.05, .04, 0); q.l.new(p, bd.inputs['Vector']); band = q.noise(1, 7, .7, bd.outputs[0], .3); lip = q.ramp(band, [(.40, (1, 1, 1)), (.47, (0, 0, 0))]); hc = q.math('MULTIPLY', q.combed(2.6, p), q.ramp(q.noise(.33, 5, .65, p), [(.46, (0, 0, 0)), (.58, (1, 1, 1))]))
+    cr = q.math('MULTIPLY', cr, q.math('SUBTRACT', 1, q.math('MULTIPLY', cl, .86))); lip = q.math('MULTIPLY', lip, q.math('SUBTRACT', 1, q.math('MULTIPLY', cl, .6)))
     col = q.mix(q.math('MULTIPLY', lip, .55), col, tuple(c * .30 for c in base)); col = q.mix(q.math('MULTIPLY', hc, .6), col, tuple(c * .22 for c in base)); col = q.mix(q.math('MULTIPLY', cr, .85), col, tuple(c * .13 for c in base))
     st2 = q.math('MULTIPLY', q.ramp(q.noise(.28, 6, .7, p), [(.44, (0, 0, 0)), (.60, (1, 1, 1))]), q.ramp(q.noise(2.2, 9, .76, p), [(.40, (0, 0, 0)), (.58, (.9,) * 3)])); col = q.mix(q.math('MULTIPLY', st2, .55), col, (.10, .088, .07)); oc = q.math('MULTIPLY', q.ramp(q.noise(.6, 5, .65, p), [(.55, (0, 0, 0)), (.63, (1, 1, 1))]), q.ramp(q.noise(5, 7, .72, p), [(.46, (0, 0, 0)), (.56, (1, 1, 1))])); col = q.mix(q.math('MULTIPLY', oc, .5), col, (.44, .27, .08))
     h = q.math('SUBTRACT', h, q.math('ADD', q.math('MULTIPLY', cr, .75), q.math('ADD', q.math('MULTIPLY', lip, .55), q.math('MULTIPLY', hc, .5))))
+    col = q.mix(q.math('MULTIPLY', ho, .72), col, tuple(c * .16 for c in base))
     r = .92
     if tide:
         m, z, _ = tide_mask(q)
@@ -245,6 +249,7 @@ def rock(tide=True, base=(.47, .395, .30)):
         col = q.mix(q.math('MULTIPLY', m, .94), col, weed)
         r = q.math('SUBTRACT', .92, q.math('MULTIPLY', m, .5))
     else: col = q.mix(gm, col, grass)
+    h = q.math('ADD', q.math('MULTIPLY', h, q.math('SUBTRACT', 1, q.math('MULTIPLY', gm, .80))), q.math('MULTIPLY', gm, q.math('ADD', q.math('MULTIPLY', q.noise(9, 7, .75, p), .16), q.math('MULTIPLY', q.noise(38, 4, .7, p), .07))))
     return q.out(col, r, q.bump(h, .9, .35))
 
 @cached
@@ -304,7 +309,17 @@ def painted(low=(.055, .115, .135), high=(.62, .50, .33), line=1.15):
     col = q.mix(q.math('MULTIPLY', wear, .75), col, under)
     band = q.math('LESS_THAN', q.math('ABSOLUTE', q.math('SUBTRACT', z, line)), .022); col = q.mix(band, col, (.16, .09, .035))
     drip = q.add('Mapping'); drip.inputs['Scale'].default_value = (3, 3, .3); q.l.new(p, drip.inputs['Vector']); col = q.mix(q.ramp(q.noise(1, 6, .65, drip.outputs[0]), [(.52, (0, 0, 0)), (.74, (.55,) * 3)]), col, (.09, .075, .055))
-    return q.out(col, q.math('SUBTRACT', .85, q.math('MULTIPLY', band, .4)), q.bump(q.math('ADD', q.math('MULTIPLY', a, .4), q.math('MULTIPLY', wear, -.35)), .55, .03))
+    # centuries: hairlines, plaster fallen off the rubble behind it, damp climbing from the floor, soot under the roof, grime at the height of a hand
+    M = lambda *k: q.math(*k); wob = q.add('VectorMath', operation='ADD'); nn = q.add('TexNoise'); nn.inputs['Scale'].default_value = 2.2; nn.inputs['Detail'].default_value = 5; q.l.new(p, nn.inputs['Vector']); sc = q.add('VectorMath', operation='SCALE'); sc.inputs[3].default_value = .5; q.l.new(nn.outputs[1], sc.inputs[0]); q.l.new(p, wob.inputs[0]); q.l.new(sc.outputs[0], wob.inputs[1])
+    def cells(scale, w, src): v = q.add('TexVoronoi', feature='DISTANCE_TO_EDGE'); v.inputs['Scale'].default_value = scale; q.l.new(src, v.inputs['Vector']); return q.ramp(v.outputs['Distance'], [(0, (1, 1, 1)), (w, (0, 0, 0))])
+    hair = M('MULTIPLY', cells(1.15, .010, wob.outputs[0]), q.ramp(q.noise(.8, 4, .6, p), [(.44, (0, 0, 0)), (.54, (1, 1, 1))])); fine = M('MULTIPLY', cells(4.2, .012, wob.outputs[0]), q.ramp(q.noise(1.1, 4, .6, p), [(.52, (0, 0, 0)), (.62, (1, 1, 1))]))
+    ls = M('ADD', M('MULTIPLY', q.noise(.62, 5, .6, p), .72), M('MULTIPLY', q.noise(5.5, 7, .7, p), .28)); loss = q.ramp(ls, [(.565, (0, 0, 0)), (.578, (1, 1, 1))]); lip = M('MULTIPLY', q.ramp(ls, [(.535, (0, 0, 0)), (.568, (1, 1, 1))]), M('SUBTRACT', 1, loss)); thin = q.ramp(ls, [(.515, (0, 0, 0)), (.535, (1, 1, 1))])
+    st = q.add('Mapping'); st.inputs['Scale'].default_value = (2.3, 2.3, 4.2); w2 = q.add('VectorMath', operation='ADD'); s2 = q.add('VectorMath', operation='SCALE'); s2.inputs[3].default_value = .16; q.l.new(nn.outputs[1], s2.inputs[0]); q.l.new(p, w2.inputs[0]); q.l.new(s2.outputs[0], w2.inputs[1]); q.l.new(w2.outputs[0], st.inputs['Vector']); jt = cells(1, .085, st.outputs[0]); vc = q.add('TexVoronoi'); q.l.new(st.outputs[0], vc.inputs['Vector']); vc.inputs['Scale'].default_value = 1
+    rub = q.mix(1, q.ramp(b, [(.3, (.21, .175, .13)), (.7, (.47, .40, .30))]), q.ramp(q.sep(vc.outputs['Color'])[0], [(0, (.55, .53, .5)), (1, (1.1, 1.02, .92))]), 'MULTIPLY'); rub = q.mix(M('MULTIPLY', jt, .85), rub, (.055, .046, .036))
+    col = q.mix(M('MULTIPLY', thin, .30), col, under); col = q.mix(M('MULTIPLY', M('MAXIMUM', hair, M('MULTIPLY', fine, .6)), .85), col, (.06, .05, .04)); col = q.mix(M('MULTIPLY', lip, .55), col, (.70, .64, .53)); col = q.mix(loss, col, rub)
+    dz = M('ADD', z, M('MULTIPLY', M('SUBTRACT', q.noise(1.6, 7, .7, p), .5), 1.1)); damp = q.ramp(dz, [(.10, (.85,) * 3), (.55, (0, 0, 0))]); col = q.mix(damp, col, q.ramp(b, [(.35, (.035, .040, .022)), (.7, (.13, .125, .075))])); soot = M('MULTIPLY', M('MULTIPLY', M('SUBTRACT', dz, 2.5), .55, None, True), .62); col = q.mix(soot, col, (.05, .042, .035)); hand = M('MULTIPLY', M('SUBTRACT', 1, M('MULTIPLY', M('ABSOLUTE', M('SUBTRACT', z, line + .12)), 3.2), None, True), q.ramp(q.noise(1.9, 6, .66, p), [(.42, (0, 0, 0)), (.62, (.55,) * 3)])); col = q.mix(hand, col, (.13, .095, .06))
+    hh = M('SUBTRACT', M('ADD', M('MULTIPLY', a, .4), M('MULTIPLY', b, .12)), M('ADD', M('MULTIPLY', wear, .25), M('ADD', M('MULTIPLY', loss, 1.5), M('ADD', M('MULTIPLY', M('MULTIPLY', jt, loss), .9), M('MULTIPLY', M('MAXIMUM', hair, fine), .5))))); hh = M('ADD', hh, M('MULTIPLY', lip, .18))
+    return q.out(col, q.math('SUBTRACT', .88, q.math('MULTIPLY', band, .4)), q.bump(hh, .8, .035))
 
 @cached
 def cloth(col=(.45, .10, .07)):

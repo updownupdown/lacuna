@@ -56,6 +56,12 @@ export function openDevice(key, ctx) {
           if (w === 'solved') { A.open(); later(() => { st.textContent = ''; base('chest_open'); ctx.say('A crank, wrapped in oiled cloth.'); }, 900); ctx.refresh(); } }, `Slider ${i % 4 + 1}, row ${i < 4 ? 1 : 2}`, .008, true); });
     }
   }
+  if (key === 'gauge') {
+    base('gauge_0'); preload(['gauge_1', 'gauge_-1'].map(u => D + u + '.webp' + Q));
+    S.gauge.forEach((v, i) => { const r = R['s' + i], set = slot(r, R.all), show = () => set(S.gauge[i] ? 'gauge_' + S.gauge[i] : null); show(); hit(r, (hx, hy) => { const n = hy < .36 ? 1 : hy > .64 ? -1 : 0; if (n === S.gauge[i]) return; if (G.mark(S, i, n) === 'open') return; show(); A.tick(520, .06, .14); saved(); }, `Slider ${i + 1}`, .008, true); });
+    const b = el('button', 'act', st); b.textContent = 'Set the mark'; Object.assign(b.style, { left: '34%', bottom: '4%', transform: 'translateX(-50%)' }); if (S.flags.gauge) b.hidden = true; let busy = false;
+    b.onclick = () => { if (busy) return; busy = true; A.knock(0); A.bell(false, .15, .35); later(() => { busy = false; const w = G.strike(S); saved(); if (w === 'solved') { b.hidden = true; A.open(); ctx.refresh(); ctx.say('Something in the wall takes the mark, and keeps it. The bars swing back from the ladder.', 5200); later(close, 2600); } else ctx.say('The plate takes the mark, waits, and lets it go again.'); }, 700); };
+  }
   if (key === 'lever') {
     const pic = () => !S.flags.fitted ? 'none' : (S.tide === 'high' ? 'up' : S.tide === 'low' ? 'down' : 'mid') + (S.flags.plug ? '_c' : ''); base('lever_' + pic()); preload(['up', 'down', 'stuck', 'up_c', 'down_c', 'mid_c'].map(u => D + 'lever_' + u + '.webp' + Q));
     let busy = false; const work = pos => { if (busy) return; const w = G.lever(S, pos);

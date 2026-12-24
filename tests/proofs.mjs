@@ -86,4 +86,11 @@ assert.equal(L.value(L.BELL), 56); assert(L.BELL.includes(0));
   for (let i = 0; i < 8; i++) assert.equal(C.filter(c => c[i] !== L.SONG[i]).length, 1, 'exactly one copy is spoiled at beat ' + (i + 1));
   for (let k = 0; k < 3; k++) { const two = C.filter((_, j) => j !== k); assert(L.SONG.some((_, i) => two[0][i] !== two[1][i])); }
 }
+// 10. the gauge: the still level is one number, it has one spelling on four sliders, and none of the easy guesses is it
+{
+  const mid = (L.GAUGE.ebb + L.GAUGE.flood) / 2; assert(Number.isInteger(mid)); let n = 0;
+  for (let c = 0; c < 81; c++) { let t = c; const b = []; for (let i = 0; i < 4; i++) { b.push(t % 3 - 1); t = Math.floor(t / 3); } if (L.value(b) === mid) { n++; assert.deepEqual(b, L.NINTH); } }
+  assert.equal(n, 1); for (const wrong of [L.GAUGE.flood, L.GAUGE.ebb, L.GAUGE.table.at(-1), 2 * L.GAUGE.table.at(-1) - L.GAUGE.table.at(-3)]) assert.notEqual(wrong, mid);
+  const T = L.GAUGE.table; assert(T.every((v, i) => !i || v >= T[i - 1]) && mid < T.at(-1), 'the climb has stopped, and turned'); say('gauge', L.NINTH);
+}
 console.log('all puzzle proofs hold');

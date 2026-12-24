@@ -43,16 +43,21 @@ def go(name, dst, q=80, crop=None, mask=True, **g):
         m = (np.abs(ix - 7) < .1).astype('f4'); far = np.clip(1 - np.clip(z, 0, 400) / 160, .08, 1)
         Image.fromarray((m * far * 255).astype('uint8')).resize((400, 200), Image.BILINEAR).save(dst.replace('.webp', '.m.webp'), quality=70)
     return im
-AUX = os.environ.get('AUX', '/tmp/w/auxn')
-def load_aux(nm):
-    ch = OpenEXR.File(f'{AUX}/aux_{nm}.exr', separate_channels=True).channels(); g = lambda c: np.array(ch['ViewLayer.Combined.' + c].pixels, 'f4'); d = g('G'); return np.where(d > 0, g('R') - 100, 99), np.where(d > 0, d, 1e4), np.asarray(Image.fromarray((np.clip(g('B'), 0, 1) * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.6)))
-def go_pano(name, dst, nm, q=82, aux=True, **g):
-    """picture plus companion map: R = height, G = 1 / distance"""
-    rgb, a, z, ix = load(os.path.join(OUT, name + '.exr')); h, d, pl = load_aux(nm)
-    dn = np.where(d > 1200, 0, d); k = dn.copy()
-    for a in (-1, 1): k = np.minimum(k, np.minimum(np.roll(dn, a, 0), np.roll(dn, a, 1)))   # no haze where a ridge meets the sky
-    dd = np.asarray(Image.fromarray(k.astype('f4')).resize((rgb.shape[1], rgb.shape[0]), Image.BILINEAR)); Image.fromarray(grade(rgb, dd, vig=0, **g)).save(dst + '.webp', quality=q, method=6)
-    if aux: Image.fromarray(np.stack([np.clip((h + 8) / 16, 0, 1) * 255, 255 / np.maximum(d, 1), pl], -1).clip(0, 255).round().astype('uint8')).save(dst + '.d.webp', lossless=True, method=6)
+CODE = ([-8, -4.5, -3.5, -.5, .5, 3.5, 4.5, 8], [0, 32, 77, 105, 150, 178, 223, 255])   # heights are kept finest round the three water lines (hgt in viewer.js reads them)
+def bleed(x, a):
+    """colour spread out under the clear parts, so that nothing dark shows at a leaf's edge"""
+    y = x * a; w = a.copy()
+    for r in (1.5, 5, 20, 80): b, c = blur(y, r), blur(w, r); m = w < .98; k = np.clip(1 - w, 0, 1); y = y + np.maximum(b, 0) * k * m; w = w + np.maximum(c, 0) * k * m
+    return y / np.maximum(w, 1e-4)
+def go_open(name, dst, sky, eye, q=88, **g):
+    """a place drawn without its sky: the picture's transparency is the open air. The companion map comes from the same drawing"""
+    rgb, a, z, ix = load(os.path.join(OUT, name + '.exr')); a = np.clip(np.nan_to_num(a), 0, 1)[..., None]; H, W = a.shape[:2]; rgb = np.nan_to_num(rgb).clip(0, 60); fg = rgb / np.maximum(a, .02) * (a > .02); fg = bleed(np.minimum(fg, 30), a)
+    m = load(os.path.join(OUT, 'aux_' + name.rsplit('_', 1)[0] + '.exr'))[0]; h2, w2 = m.shape[:2]; up = lambda v: np.asarray(Image.fromarray(v.astype('f4')).resize((W, H), Image.NEAREST)); hit = m[..., 1] > .01
+    solid = up(hit) > .5; d = up(np.where(hit, m[..., 1], 1e5)); im = grade(fg, np.where(solid, np.minimum(d, 3000), 0), vig=0, **g)
+    al = (a[..., 0] * 255 + .5).astype('uint8'); Image.fromarray(np.dstack([im, al])).save(dst + '.webp', quality=q, alpha_quality=92, method=6, exact=True)
+    h = np.interp(np.where(hit, m[..., 0] - 100, -8), *CODE); lf = Image.fromarray(((m[..., 2] > .5) * 255).astype('uint8')).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.6))
+    near = np.where(hit, np.clip(255 * (1 - np.log(np.maximum(m[..., 1], 1.2) / 1.2) / 6.3687), 1, 255), 0)   # read back by nearness() in viewer.js
+    Image.fromarray(np.stack([h, near, np.asarray(lf)], -1).clip(0, 255).round().astype('uint8')).save(dst + '.d.webp', lossless=True, method=6); return im
 if __name__ == '__main__':
     n = sys.argv[1]; kw = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
     go(n, sys.argv[3] if len(sys.argv) > 3 else f'/tmp/w/prev/{n}.webp', **kw)

@@ -172,6 +172,19 @@ def d_tanks():
         go(f'tanks_{k}')
     save('tanks')
 
-DEV = dict(scale=d_scale, chest=d_chest, lever=d_lever, glyph=d_glyphs, drum5=lambda: d_drum(5), drum8=lambda: d_drum(8), dial=d_dial, tanks=d_tanks)
+def d_gauge():
+    world(strength=.12, sun=False); st = stone(PALE, None, tide=False); box((7, .5, 5), (0, .42, -2), st, bev=.0); window_light((-2.4, -2.2, 1.7), (0, 0, .4), 1.2, 1.2, 150); area((2.2, -2.2, .2), (0, 0, .2), 1.0, 26, (1, .78, .55))
+    frame((.05, -3.3, .01), (.05, 0, .01), 36); rule_geo((.92, .06, -.86), .53, thick=.06); K = 2.05; g_ = Matrix.Scale(K, 4)
+    for i in range(4): x = -.52 + (i - 1.5) * .14 * K; rect(f's{i}', [(x - .055 * K, -.06, -.25 + .03 * K), (x + .055 * K, -.06, -.25 + .31 * K)])
+    allr = [min(RECT[k][0] for k in RECT), min(RECT[k][1] for k in RECT), max(RECT[k][2] for k in RECT), max(RECT[k][3] for k in RECT)]
+    box((1.6, .2, 1.05), (-.52, .08, -.42), st, bev=.05); crack(TR((-.52, -.01, -.42)), [(-.72, 1.0), (-.5, .8), (-.62, .5)], 3, 5, .012, .0)
+    for q in (0, -1, 1):
+        with Part() as p: slider_plate(4, (0, 0, 0), 0, q)
+        bpy.context.view_layer.update()
+        for o in p.o: o.matrix_basis = Matrix.Translation((-.52, -.04, -.25)) @ g_ @ o.matrix_basis
+        go(f'gauge_{q}', None if q == 0 else allr); wipe(p.o)
+    RECT['all'] = allr; save('gauge')
+
+DEV = dict(gauge=d_gauge, scale=d_scale, chest=d_chest, lever=d_lever, glyph=d_glyphs, drum5=lambda: d_drum(5), drum8=lambda: d_drum(8), dial=d_dial, tanks=d_tanks)
 if __name__ == '__main__':
     for n in sys.argv[1].split(','): reset(); thole.INDOORS = True; DEV[n]()

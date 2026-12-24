@@ -1,5 +1,5 @@
 """Turns finished renders (EXR, in $OUT) into the pictures and tables the game loads."""
-import sys, os, json, glob, hashlib
+import sys, os, json, glob, hashlib, time
 import numpy as np
 from PIL import Image, ImageFilter
 import post
@@ -7,31 +7,40 @@ F = os.environ.get('OUT', '/tmp/w/fin'); post.OUT = F
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../public'); PD, DD = ROOT + '/img/pano/', ROOT + '/img/dev/'
 os.makedirs(PD, exist_ok=True); os.makedirs(DD, exist_ok=True)
 E = 1.65; Z7 = -5 + 7 * .34 + .12
-EYES = dict(landing=(0, -42, 4.52 + E), square=(-3.2, -19.2, 5.26 + E), terrace=(.2, -7.6, 5.26 + E), stairs=(-21.4, -7.9, 5.26 + E), street=(-24.6, 7, -3.6 + E), east=(21.5, -8.6, 5.26 + E), wardendoor=(41.6, 13.6, 16.9 + E), threshold=(-2.6, 53.2, .14 + E))
 DAY = dict(exposure=.41, haze=(35, 420, (.95, 1.18, 1.38), .5), glow=.04, sat=1.10, curve=.32)
 DUSK = dict(exposure=.95, haze=(20, 260, (.6, .42, .36), .5), glow=.07, sat=1.08, curve=.2)
-G = dict(landing=dict(DAY, exposure=.37), landing_mid=DUSK, street=dict(DAY, exposure=1.62, haze=(18, 260, (.62, .74, .78), .4), curve=.15), threshold_mid=dict(DUSK, exposure=1.8))
 ROOM = dict(exposure=.85, glow=.06, sat=1.06)
 RG = dict(ledge=dict(ROOM, exposure=1.08), undercroft=dict(ROOM, exposure=1.4), undercroft_empty=dict(ROOM, exposure=1.4), gateroom=dict(ROOM, exposure=1.5), gateroom_open=dict(ROOM, exposure=.9), ending=dict(DUSK, exposure=.72, haze=None), foundry=dict(ROOM, exposure=1.15), foundry_taken=dict(ROOM, exposure=1.15), study=dict(ROOM, exposure=.95))
 DG = dict(lever=dict(exposure=.42, vig=.2, glow=.03), lever_mid_c=dict(exposure=.95, vig=.2), tanks=dict(exposure=.95, vig=.2))
+LOWG = dict(DAY, exposure=1.62, haze=(18, 260, (.62, .74, .78), .4), curve=.15)
+G2 = dict(landing=dict(DAY, exposure=.37), landing_mid=DUSK, street=LOWG, streetend=LOWG, threshold_mid=dict(DUSK, exposure=1.8))
+import re
+SPOTS = {}   # where each picture was drawn from, read out of the game itself
+for m in re.finditer(r"(\w+): \{ eye: P\(([-\d., ]+)\)", open(ROOT + '/src/game.js').read()): SPOTS[m[1]] = tuple(float(v) for v in m[2].split(','))
 def newer(src, dst): return not os.path.exists(dst) or os.path.getmtime(src) > os.path.getmtime(dst) or os.environ.get('FORCE')
 def grade_file(n, **g): post.OUT = F; rgb, a, z, ix = post.load(f'{F}/{n}.exr'); return post.grade(rgb, z, **g), a
 def pano():
     meta = json.load(open(ROOT + '/src/panos.json')) if os.path.exists(ROOT + '/src/panos.json') else dict(patches={}, v={})
     done = []
-    for p in sorted(glob.glob(F + '/*.exr') + [max((q for q in (F + '6/' + n, F + '4/' + n) if os.path.exists(q)), key=lambda q: '6/' in q) for n in sorted({os.path.basename(q) for q in glob.glob(F + '4/*.exr') + glob.glob(F + '6/*.exr')})]):
+    for p in sorted(glob.glob(F + '/*.exr')):
         n = os.path.basename(p)[:-4]; base = n.rsplit('_', 1)
         if base[-1] not in ('high', 'mid', 'day'): continue
         nm, t = base
-        if nm in EYES:
-            if os.path.dirname(p) == F: continue   # the first, plainer island
-            post.OUT = os.path.dirname(p)
-            dst = PD + nm + ('_day' if t == 'high' else '_dusk')
-            if newer(p, dst + '.webp'): post.go_pano(n, dst, nm, q=89, **(G.get(n) or G.get(nm) or (DAY if t == 'high' else DUSK))); done.append(dst)
-        else:
+        if nm not in SPOTS:
             pj = p[:-4] + '.json'; dst = PD + nm
             if os.path.exists(pj): continue
             if newer(p, dst + '.webp'): im, _ = grade_file(n, vig=0, **RG.get(nm, ROOM)); Image.fromarray(im).save(dst + '.webp', quality=90, method=6); done.append(dst)
+    # places under the open sky, drawn without it
+    F2 = F + '11'; post.OUT = F2
+    for t, nm, g in (('high', 'sky_day', DAY), ('mid', 'sky_dusk', DUSK)):
+        p = f'{F2}/sky_{t}.exr'
+        if os.path.exists(p) and newer(p, f'{ROOT}/img/tex/{nm}.webp'): rgb = post.load(p)[0]; Image.fromarray(post.grade(rgb, None, vig=0, grain=0, **dict(g, haze=None, glow=.02))).save(f'{ROOT}/img/tex/{nm}.webp', lossless=True, method=6); done.append(nm)
+    for p in sorted(glob.glob(F2 + '/*.exr')):
+        nm, t = os.path.basename(p)[:-4].rsplit('_', 1)
+        if nm in ('sky', 'aux') or t not in ('high', 'mid') or time.time() - os.path.getmtime(p) < 4: continue
+        dst = PD + nm + ('_day' if t == 'high' else '_dusk')
+        if newer(p, dst + ".webp") or os.environ.get("MAPS"): x, y, z = SPOTS[nm]; post.OUT = F2; post.go_open(f'{nm}_{t}', dst, None, (x, y, z + E), **(G2.get(f'{nm}_{t}') or G2.get(nm) or (DAY if t == 'high' else DUSK))); done.append(dst)
+    post.OUT = F
     # patches: feathered over the base picture, so no seam shows
     for pj in sorted(glob.glob(F + '/*.json')):
         n = os.path.basename(pj)[:-5]

@@ -11,18 +11,17 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 #view{position:fixed;inset:0;width:100%;height:100%;display:block}
 #marks{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .mk:focus-visible{outline:none;opacity:1}.mk:focus-visible i{border-color:#e0b25c}
-.mk{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .5s}
-.mk i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border:1.5px solid rgba(255,246,222,.85);border-radius:50%;box-shadow:0 0 10px rgba(0,0,0,.45),inset 0 0 6px rgba(0,0,0,.25)}
-.mk.go i{transform:scaleY(.42);width:38px;left:-19px;height:38px;top:-19px;border-width:2px}
-.mk.door i{transform:none;width:28px;height:28px;left:-14px;top:-14px}
-.mk.on{opacity:.62}
-.mk.go i{transform:scale(var(--k,1)) scaleY(.42);border-width:2.5px;background:rgba(255,246,222,.10)}.mk.door i{transform:scale(var(--k,1));border-radius:50% 50% 12% 12%}
-.mk b{position:absolute;top:22px;left:0;transform:translateX(-50%);white-space:nowrap;font:400 .92rem/1.2 Georgia,"Noto Serif",serif;color:#fff6de;text-shadow:0 0 6px #000,0 1px 3px #000,0 0 14px rgba(0,0,0,.6);opacity:0;transition:opacity .35s}
-.ways .mk.go{opacity:.5}.ways .mk.go.on{opacity:.8}.ways .mk.go.near{opacity:.95}.mk.near b,.mk.go:focus-visible b{opacity:1}
-.turn{position:fixed;top:50%;margin-top:-32px;height:64px;min-width:56px;display:flex;align-items:center;gap:2px;opacity:0;pointer-events:none;transition:opacity .4s;z-index:4;color:#fff6de;font-size:.86rem;text-shadow:0 0 6px #000,0 1px 3px #000}
-.turn svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #000)}
-#way-l{left:calc(4px + env(safe-area-inset-left))}#way-r{right:calc(4px + env(safe-area-inset-right));flex-direction:row-reverse}
-.turn.on{opacity:.72;pointer-events:auto}.turn span{max-width:7.5em;line-height:1.15;text-align:left}#way-r span{text-align:right}.work .turn{display:none}
+.mk{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .4s}
+/* a pale line between two dark ones, so that it reads on white stone and on black water alike */
+.mk i{position:absolute;box-sizing:border-box;left:-14px;top:-14px;width:28px;height:28px;border:2px solid #fff4d8;border-radius:50%;box-shadow:0 0 0 1.5px rgba(16,22,24,.6),inset 0 0 0 1.5px rgba(16,22,24,.5),0 0 12px rgba(0,0,0,.45);background:rgba(16,22,24,.14)}
+.mk.go i{left:-40px;top:-18px;width:80px;height:36px;border-width:3px;transform:scale(var(--k,1));background:radial-gradient(closest-side,rgba(255,244,216,.34),rgba(255,244,216,.06) 62%,rgba(16,22,24,.22))}
+.mk.door i{left:-23px;top:-30px;width:46px;height:60px;border-radius:23px 23px 5px 5px}
+.mk.on{opacity:.8}.mk.touch{opacity:.6}
+.ways .mk.go{opacity:.7}.ways .mk.go.on{opacity:.9}.ways .mk.go.near{opacity:1}
+.turn{position:fixed;top:50%;margin-top:-32px;height:64px;width:64px;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .4s;z-index:4;color:#fff4d8}
+.turn svg{width:34px;height:34px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #101618) drop-shadow(0 0 4px rgba(0,0,0,.8))}
+#way-l{left:calc(4px + env(safe-area-inset-left))}#way-r{right:calc(4px + env(safe-area-inset-right))}
+.turn.on{opacity:.85;pointer-events:auto}.work .turn{display:none}
 #say{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;max-width:min(34em,74vw);padding:.5em 1.1em;text-align:center;background:rgba(10,15,16,.72);border-radius:3px;opacity:0;transition:opacity .4s;pointer-events:none;font-size:1rem;text-wrap:balance;z-index:6}
 #say.on{opacity:1}
 #bar{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px;z-index:5}

@@ -42,14 +42,24 @@ function play(order) {
   assert(!s.glyphs.includes('water.mid') && !s.glyphs.includes('boat.mid') && !s.glyphs.includes('door.mid'));
   at(s, 'terrace', 'lever'); if (s.tide === 'low') G.lever(s, 'up'); assert(!G.canGo(s, 'threshold')); assert.equal(G.lever(s, 'mid'), 'cleared'); assert.equal(G.lever(s, 'mid'), 'slack');
   at(s, 'threshold', 'creed'); L.CREED.forEach(([a, b], i) => { r = G.stone(s, 'creed', i, a, b); }); assert.equal(r, 'solved');
-  at(s, 'gateroom', 'drum8'); assert.equal(G.crank(s, 'drum8'), 'no'); assert(['songstone', 'songbronze', 'songwater'].every(k => s.rub.includes(k)) && s.papers.includes('office') && s.papers.includes('brannoch'), 'the song can be known'); s.drum8 = [...L.SONG]; assert.equal(G.crank(s, 'drum8'), 'solved'); at(s, 'ending'); assert.equal(hint(s).key, 'under'); assert(s.papers.includes('last'));
+  at(s, 'gateroom', 'drum8'); assert.equal(G.crank(s, 'drum8'), 'no'); assert(['songstone', 'songbronze', 'songwater'].every(k => s.rub.includes(k)) && s.papers.includes('office') && s.papers.includes('brannoch'), 'the song can be known'); s.drum8 = [...L.SONG]; assert.equal(G.crank(s, 'drum8'), 'solved'); at(s, 'ending'); assert(['strake', 'under'].includes(hint(s).key)); assert(s.papers.includes('last'));
+  assert(!s.flags.gauge, 'the second island is never needed');
   // the optional way down: not needed above, and open to anyone who tries it
-  if (s.tide === 'slack') { at(s, 'terrace', 'lever'); G.lever(s, 'up'); } at(s, 'belfry', 'hours'); assert(!G.canGo(s, 'undercroft')); s.hour = 5; assert.equal(G.cord(s), 'rung'); s.hour = 0; assert.equal(G.cord(s), 'solved'); at(s, 'undercroft'); assert(s.papers.includes('wall') && s.papers.includes('keeper') && s.papers.includes('office') && s.papers.includes('chart')); assert.equal(s.papers.length, Object.keys(PAPERS).length); assert(!s.glyphs.includes('water.mid')); assert.equal(hint(s), null); return s;
+  if (s.tide === 'slack') { at(s, 'terrace', 'lever'); G.lever(s, 'up'); } at(s, 'belfry', 'hours'); assert(!G.canGo(s, 'undercroft')); s.hour = 5; assert.equal(G.cord(s), 'rung'); s.hour = 0; assert.equal(G.cord(s), 'solved'); at(s, 'undercroft'); assert(s.papers.includes('wall') && s.papers.includes('keeper') && s.papers.includes('office') && s.papers.includes('chart')); 
+  // the other island: a pin from the sea floor, then a boat on the flood
+  assert(!s.flags.pin); at(s, 'jettyend'); assert(!G.canGo(s, 'sland')); at(s, 'terrace', 'lever'); G.lever(s, 'down'); at(s, 'doorfoot'); at(s, 'seabed'); assert(s.flags.pin); at(s, 'jettyend'); assert(!G.canGo(s, 'sland'), 'no boat over mud');
+  at(s, 'terrace', 'lever'); G.lever(s, 'up'); at(s, 'gaugeroom', 'gauge'); assert(!G.canGo(s, 'scrown')); assert.equal(G.strike(s), 'no'); L.NINTH.forEach((v, i) => G.mark(s, i, v)); assert.equal(G.strike(s), 'solved'); for (const n of ['scourt', 'sbeach', 'scrown', 'overlook', 'westshore', 'belltop', 'crane', 'terrace']) at(s, n);
+  assert.deepEqual(Object.keys(PAPERS).filter(k => !s.papers.includes(k)), []); assert(!s.glyphs.includes('water.mid')); assert.equal(hint(s), null); return s;
 }
 for (const o of [['school', 'boat', 'warden'], ['boat', 'school', 'warden'], ['school', 'warden', 'boat']]) play(o);
 
+// while pictures are still being made, the places that lack one are stepped over and the game can still be finished
+{ const later = ['arch', 'crane', 'path', 'streetend', 'jettyend', 'belltop', 'overlook', 'westshore', 'seabed', 'doorfoot', 'sland']; G.setBuilt((s, id) => !later.includes(id));
+  for (const [t, a, b] of [['high', 'landing', 'square'], ['high', 'square', 'stairs'], ['high', 'east', 'wardendoor'], ['low', 'street', 'school']]) for (const [x, y] of [[a, b], [b, a]]) assert(G.canGo({ ...G.fresh(), tide: t, node: x }, y), `${x} > ${y}`);
+  for (const n in G.NODES) for (const p of G.spots({ ...G.fresh(), node: n, tide: 'low' })) assert(p.kind !== 'go' || !later.includes(p.to)); G.setBuilt(() => true); }
+
 // no matter where you stand or how the tide is, the engine can always be reached again
-{ const s = G.fresh(); Object.assign(s.flags, { crank: 1, fitted: 1, plug: 1, reading: 1, foundry: 1, warden: 1, mouth: 1, gate: 1 }); s.tanks = [7, 6, 0];
+{ const s = G.fresh(); Object.assign(s.flags, { crank: 1, fitted: 1, plug: 1, reading: 1, foundry: 1, warden: 1, mouth: 1, gate: 1, pin: 1, gauge: 1 }); s.tanks = [7, 6, 0];
   for (const t of ['high', 'low', 'slack']) { s.tide = t; s.node = 'terrace'; for (const n of reach(s)) { const q = { ...s, node: n }; assert(reach(q).has('terrace'), `stuck in ${n} at ${t}`); } } }
 // the drowned street, from which the engine must stay reachable, is only open at low water, and leaving never needs a change of tide
 console.log('played to the end in 3 orders, no dead ends');

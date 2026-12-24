@@ -100,3 +100,17 @@ finally wrote to a restorer of inscriptions: *somebody has cut a word out of my 
    water `0 0 1 0 -1 0 -1 0`. No two copies are enough on their own (`tests/proofs.mjs`). Check on the answer: it is the only one of the
    candidates with the pauses, which is the whole story. Rubbings can be kept to hand and laid one above the other.
    The barrel is a loop, so any rotation is accepted. The Warden's version is H L H L H L H L.
+
+## Strake, the second island (optional: the ending never needs it)
+A rock two hours' row south of Thole. **Way there**: the skiff at the end of the jetty lacks one oar pin. A wreck on the sea
+floor has them (low water only, past the foot of the drowned street). The boat floats only at flood.
+**Who was here**: when the engine stopped, sixty-one people left Thole in three boats and wintered here with Ilfra. Ossel's
+seedling took, with a leaf nobody had seen. They went on, the other way, towards something no chart shows.
+**What it is**: the builders' tide gauge. One line for every forty Wardens: the level of the still sea. It tells the machine
+when to give back what it holds.
+10. **The gauge** (four sliders). The table's heading sign is cut to a hollow, as everywhere: it is the word, slack.
+   Lines 1 to 8: -38, -14, 3, 12, 17, 20, 21, 21. The ninth is blank. The pointer stands at 27, but that is only the flood
+   ("it shows you where the sea has got to"). The float has polished the rule from 11 to 27, so the still level is
+   halfway: **19** = `+0-+`, smallest place first. Halfway comes from the measuring stone on Thole.
+   Wrong guesses it refuses: 27, 11, 21, 22. Meaning: 19 is below 21. **The sea has turned.** The machine will be needed.
+   Opens the ladder to the lamp and Ilfra's last letter to Marrec.
