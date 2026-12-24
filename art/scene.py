@@ -57,7 +57,7 @@ def late():
     n = 0
     for o in bpy.context.scene.objects:
         t = o.matrix_basis.translation
-        if o.type in ('MESH', 'CURVE') and abs(abs(t.x) - 1.33) < .02 and abs(t.y + 27.4) < .02 and 5.9 < t.z < 6.3: g = 1 if t.x > 0 else -1; o.matrix_basis = Matrix.Translation((-.045 * g, .78 * g, 0)) @ o.matrix_basis; n += 1   # scratches back on to the stone of the quay gate
+        if o.type in ('MESH', 'CURVE') and abs(abs(t.x) - 1.33) < .02 and abs(t.y + 27.4) < .02 and 5.9 < t.z < 6.3: g = 1 if t.x > 0 else -1; o.matrix_basis = Matrix.Translation((-.045 * g, .78 * g, 0)) @ o.matrix_basis @ (Matrix.Diagonal((.78, 1, .78, 1)) if g > 0 else Matrix.Identity(4)); n += 1   # scratches back on to the stone of the quay gate
     # carvings cut again from the current signs, so a sign can change without building the islands anew
     for key, w, loc, ppu, kw in RECUT:
         o = min((o for o in bpy.context.scene.objects if o.type == 'MESH' and o.name.split('.')[0] == 'carved'), key=lambda o: (o.matrix_world.translation - Vector(loc)).length); t = tablet(key, w, loc, 0, ppu, thick=0, **kw); o.data = t.data; bpy.data.objects.remove(t); n += 1
@@ -73,7 +73,7 @@ def late():
     for k in range(3):
         for i in range(23): q = (i + .5 * (k % 2)) / 23 * math.tau; r = 4.12 + .10 * k; box((1.10 + rnd.uniform(0, .10), .95, .86), (47 + r * math.cos(q), 20 + r * math.sin(q), top - .84 * (k + 1) + rnd.gauss(0, .015)), m, (rnd.gauss(0, .02), rnd.gauss(0, .02), q + math.pi / 2), .07, 'st')
     M = Matrix.Translation((52, 22.2, 0)) @ Matrix.Rotation(.35, 4, 'Z')
-    for k in range(5):
+    for k in range(9):
         for (ax, ay), (bx, by), t in (((-3.2, -2.4), (3.2, -2.4), 0), ((3.2, -2.4), (3.2, 2.4), math.pi / 2), ((3.2, 2.4), (-3.2, 2.4), 0), ((-3.2, 2.4), (-3.2, -2.4), math.pi / 2)):
             L = math.hypot(bx - ax, by - ay); c = max(3, round(L / 1.25)); u = -.15 if k % 2 else 0
             for i in range(c): f = (i + .5) / c; v = M @ Vector((ax + (bx - ax) * f, ay + (by - ay) * f, 0)); box((L / c - .03 + rnd.uniform(-.05, .02), .8 + .05 * k, .80), (v.x, v.y, 16.86 - .78 * (k + 1)), m, (rnd.gauss(0, .02), rnd.gauss(0, .02), .35 + t), .07, 'st')
@@ -86,7 +86,7 @@ def readable(n, eye):
     for m in re.finditer(r"kind: 'rub', key: '(\w+)', at: \[([^\]]+)\], r: ([\d.]+)", g):
         c = np.array([float(v) for v in m[2].split(',')]) - e; d = np.linalg.norm(c); c /= d; cs = math.cos(math.atan(float(m[3]) * 1.0 / d))
         for o in bpy.context.scene.objects:
-            if o.type != 'MESH' or o.name.split('.')[0] not in ('vine', 'vdead', 'dry', 'tuft', 'plume'): continue
+            if o.type != 'MESH' or o.name.split('.')[0] not in ('ivy', 'vine', 'vdead', 'dry', 'tuft', 'plume'): continue
             me = o.data; k = len(me.polygons); p = np.empty(k * 3, 'f4'); me.polygons.foreach_get('center', p); M = np.array(o.matrix_world); p = p.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3] - e; l = np.linalg.norm(p, axis=1); bad = np.nonzero((p @ c > cs * l) & (l < d + .5))[0]
             if len(bad):
                 bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.faces[int(q)] for q in bad], context='FACES'); bm.to_mesh(me); bm.free(); gone += len(bad)
