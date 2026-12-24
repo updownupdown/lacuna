@@ -24,6 +24,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px soli
 .turn.on{opacity:.85;pointer-events:auto}.work .turn{display:none}
 #say{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;max-width:min(34em,74vw);padding:.5em 1.1em;text-align:center;background:rgba(10,15,16,.72);border-radius:3px;opacity:0;transition:opacity .4s;pointer-events:none;font-size:1rem;text-wrap:balance;z-index:6}
 #say.on{opacity:1}
+.work #say{z-index:13;bottom:auto;top:calc(14px + env(safe-area-inset-top));max-width:min(34em,64vw);background:rgba(10,15,16,.86)}
 #bar{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px;z-index:5}
 #bar button{width:48px;height:48px;border-radius:50%;background:rgba(10,15,16,.42);display:grid;place-items:center}
 #bar button:active{background:rgba(10,15,16,.75)}

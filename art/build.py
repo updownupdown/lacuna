@@ -68,7 +68,7 @@ def dev():
             if '/item_' in p or '/hand_' in p:
                 rc = r['it_' + n[5:]] if n.startswith('item_') else r[n]; al = (np.clip(a, 0, 1) * 255).astype('uint8'); o = Image.fromarray(np.dstack([im, al])).crop([round(rc[0] * W), round(rc[1] * H), round(rc[2] * W), round(rc[3] * H)]); o.save(dst, quality=86, method=6, exact=False); continue
             o = Image.fromarray(im); full = (d == 'chest' and n in ('chest_0', 'chest_open')) or d in ('scale', 'lever', 'tanks', 'dial') or n.endswith('_0') or n.endswith('_empty')
-            if not full: al = r['all']; o = o.crop([round(al[0] * W), round(al[1] * H), round(al[2] * W), round(al[3] * H)])
+            if not full: al = r['all']; o = o.crop([round(al[0] * W), round(al[1] * H), round(al[2] * W), round(al[3] * H)]); q = np.array(o); q[:, :2] = q[:, 2:3]; q[:, -2:] = q[:, -3:-2]; q[:2] = q[2:3]; q[-2:] = q[-3:-2]; o = Image.fromarray(q)   # the drawn window can end a hair inside the cut
             o.save(dst, quality=88, method=6)
     old = json.load(open(ROOT + '/src/rects.json')) if os.path.exists(ROOT + '/src/rects.json') else {}
     old.update(R); old['v'] = hashlib.md5(b''.join(open(f, 'rb').read() for f in sorted(glob.glob(DD + '*.webp')))).hexdigest()[:8]; json.dump(old, open(ROOT + '/src/rects.json', 'w'), separators=(',', ':')); return done
