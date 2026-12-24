@@ -118,7 +118,7 @@ export const NODES = {
     { kind: 'dev', key: 'gauge', at: [.12, 3.0, 2.4], r: 1.0 }, { kind: 'dev', key: 'gauge', at: [1.3, 2.4, 1.15], r: .55 },
     { kind: 'go', to: 'scrown', at: [2.2, .75, 1.7], r: 1.0, if: s => s.flags.gauge, door: 1 }, { kind: 'say', text: 'A ladder, behind bars. The bars run down into the same stone as the bronze plate.', at: [2.2, .75, 1.7], r: 1.0, if: s => !s.flags.gauge },
     { kind: 'say', text: 'Two chains go down into the dark. Far below, something very large is floating.', at: [0, .4, .5], r: .9 }] },
-  scrown: { eye: P(62.4, -329.5, 37.15), img: 'scrown', out: true, name: 'The lamp', yaw: 0, spots: [
+  scrown: { eye: P(62.4, -329.5, 37.15), img: 'scrown', out: true, name: 'The lamp', yaw: -.2, face: -.2, spots: [
     { kind: 'go', to: 'gaugeroom', at: [64.55, -331.0, 37.22], r: .62 }, { kind: 'read', key: 'crown', at: [62.3, -331.5, 37.65], r: .6 }, { kind: 'say', text: 'Thole, all of it, small enough to cover with your thumb.', at: [0, 10, 14], r: 30 }] },
   gateroom: { eye: [0, -3.3, 1.75], img: s => s.flags.gate ? 'gateroom_open' : 'gateroom', dusk: true, name: 'Inside the Mouth', yaw: 0, spots: [
     { kind: 'go', to: 'threshold', at: [0, -5.9, 1.8], r: 3, door: 1 }, { kind: 'dev', key: 'drum8', at: [0, -1.75, 1.3], r: .95, if: s => !s.flags.gate }, { kind: 'go', to: 'ending', at: [0, 14, 1.9], r: 3.6, if: s => s.flags.gate }] },

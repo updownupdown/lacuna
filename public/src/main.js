@@ -35,6 +35,7 @@ async function travel(spot) {
   // arrive facing the way you were walking
   const turn = !b.out || !a.out; const back = b.spots.find(p => p.kind === 'go' && p.to === from);
   let yaw = turn && back ? yawTo(b.eye, back.at) + Math.PI : yawTo(a.eye, b.eye); if (!a.out && b.out && back) yaw = yawTo(b.eye, back.at) + Math.PI;
+  if (b.face != null) yaw = b.face;   // a place climbed to for its view opens on that view
   try {
     if (spot.door || spot.boat || turn) { $('#fade').classList.add('on'); await Promise.all([waiting(V.load(spec())), wait(spot.boat ? 1700 : 650)]); await V.show(spec(), { ms: 10, yaw, pitch: 0 }); $('#fade').classList.remove('on'); }
     else { const y0 = V.yaw; let d = (yaw - y0) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 1.2) V.yaw = y0; else yaw = y0; await waiting(V.load(spec())); await V.show(spec(), { ms: 950, push: .5 }); }
