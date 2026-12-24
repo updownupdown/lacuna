@@ -21,7 +21,7 @@ def fix():
     sheet = lambda x, y, z, r: (box((.30, .22, .005), (x, y, z), paper(), (0, .02, r), 0, 'sheet'), pebble_((x + .07, y + .04, z + .03), .045, laid(LIME, False), random.Random(3)))
     sheet(SX - 9.6, SY - 1.6, ground2(-9.6, -1.6) + .425, .5); sheet(SX + 3.4, SY - 3.5, 10.99, .6); sheet(SX + 22.3, SY - 1.5, 23.6 + 13.55 + .425, 1.4); print('FIXED', n, flush=True)
 def load():
-    bpy.ops.wm.open_mainfile(filepath=BL.replace('.blend', '_l.blend')); s = bpy.context.scene; s.cycles.samples = int(os.environ.get('SPP', 24)); return s
+    bpy.ops.wm.open_mainfile(filepath=BL.replace('.blend', '_l.blend')); s = bpy.context.scene; s.cycles.samples = int(os.environ.get('SPP', 24)); late(); return s
 HEAVY = ('carved', 'coins', 'land', 'land2', 'archrock')
 def lite():
     """light copies of the heavy shapes, for when they stand far off"""
@@ -43,6 +43,35 @@ def near(eye):
             c = o.matrix_world @ (sum((Vector(b) for b in o.bound_box), Vector()) / 8); d = (c - e).length - r; other = ('land2' in o.name) != (e.y < -200) if 'land' in o.name else d > 16; o.data = bpy.data.meshes[o['few'] if other else o['full']]; few += other; continue
         o.hide_render = h = far > 40 and 2 * r / far * px < 1.6; hid += h; o['left'] = 1
     print('NEAR', hid, 'left out', few, 'lightened', flush=True)
+def late():
+    """more small things put right, without building it all again"""
+    n = 0
+    for o in bpy.context.scene.objects:
+        t = o.matrix_basis.translation
+        if o.type in ('MESH', 'CURVE') and abs(abs(t.x) - 1.33) < .02 and abs(t.y + 27.4) < .02 and 5.9 < t.z < 6.3: g = 1 if t.x > 0 else -1; o.matrix_basis = Matrix.Translation((-.045 * g, .78 * g, 0)) @ o.matrix_basis; n += 1   # scratches back on to the stone of the quay gate
+    # a footing under the Warden's house, where the headland falls away from it
+    rnd = random.Random(8); m = laid(LIME, False); top = 16.98
+    for k in range(3):
+        for i in range(23): q = (i + .5 * (k % 2)) / 23 * math.tau; r = 4.12 + .10 * k; box((1.10 + rnd.uniform(0, .10), .95, .86), (47 + r * math.cos(q), 20 + r * math.sin(q), top - .84 * (k + 1) + rnd.gauss(0, .015)), m, (rnd.gauss(0, .02), rnd.gauss(0, .02), q + math.pi / 2), .07, 'st')
+    M = Matrix.Translation((52, 22.2, 0)) @ Matrix.Rotation(.35, 4, 'Z')
+    for k in range(5):
+        for (ax, ay), (bx, by), t in (((-3.2, -2.4), (3.2, -2.4), 0), ((3.2, -2.4), (3.2, 2.4), math.pi / 2), ((3.2, 2.4), (-3.2, 2.4), 0), ((-3.2, 2.4), (-3.2, -2.4), math.pi / 2)):
+            L = math.hypot(bx - ax, by - ay); c = max(3, round(L / 1.25)); u = -.15 if k % 2 else 0
+            for i in range(c): f = (i + .5) / c; v = M @ Vector((ax + (bx - ax) * f, ay + (by - ay) * f, 0)); box((L / c - .03 + rnd.uniform(-.05, .02), .8 + .05 * k, .80), (v.x, v.y, 16.86 - .78 * (k + 1)), m, (rnd.gauss(0, .02), rnd.gauss(0, .02), .35 + t), .07, 'st')
+    print('LATE', n, flush=True)
+def readable(n, eye):
+    """no leaf hangs in front of a carving that can be read from here"""
+    import re, bmesh, numpy as np
+    g = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../public/src/game.js')).read(); i = g.index('  ' + n + ': { eye'); g = g[i:g.index("yaw:", i) + 4000]; g = g[:g.index('] },') + 3]
+    e = np.array(eye); gone = 0
+    for m in re.finditer(r"kind: 'rub', key: '(\w+)', at: \[([^\]]+)\], r: ([\d.]+)", g):
+        c = np.array([float(v) for v in m[2].split(',')]) - e; d = np.linalg.norm(c); c /= d; cs = math.cos(math.atan(float(m[3]) * 1.0 / d))
+        for o in bpy.context.scene.objects:
+            if o.type != 'MESH' or o.name.split('.')[0] not in ('vine', 'vdead', 'dry', 'tuft', 'plume'): continue
+            me = o.data; k = len(me.polygons); p = np.empty(k * 3, 'f4'); me.polygons.foreach_get('center', p); M = np.array(o.matrix_world); p = p.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3] - e; l = np.linalg.norm(p, axis=1); bad = np.nonzero((p @ c > cs * l) & (l < d + .5))[0]
+            if len(bad):
+                bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.faces[int(q)] for q in bad], context='FACES'); bm.to_mesh(me); bm.free(); gone += len(bad)
+    print('READABLE', n, gone, 'leaves cut', flush=True)
 if __name__ == '__main__':
     m = sys.argv[1]; names = sys.argv[-1].split(',')
     if m == 'build': make(); lite(); sys.exit()
@@ -69,7 +98,7 @@ if __name__ == '__main__':
     for n in names:
         fn = f'{n}_{sys.argv[2]}'; want = not (os.environ.get('SKIP') and os.path.exists(f'{OUT}/{fn}.exr')); wa = not os.path.exists(f'{OUT}/aux_{n}.exr')
         if not (want or wa): continue
-        x, y, z = NODES[n]; pano((x, y, z + EYE)); near((x, y, z + EYE)); back = age_all((x, y, z + EYE), 26, float(os.environ.get('FINE', 1.0)))
+        x, y, z = NODES[n]; pano((x, y, z + EYE)); near((x, y, z + EYE)); readable(n, (x, y, z + EYE)); back = age_all((x, y, z + EYE), 26, float(os.environ.get('FINE', 1.0)))
         if wa: aux(n)
         if want: render(fn)
         sys.stdout.flush()

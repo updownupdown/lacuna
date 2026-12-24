@@ -11,5 +11,6 @@ for n, eye, sp in D:
     a = np.asarray(Image.open(f))[..., 1] / 255.; H, W = a.shape
     for to, at, door in sp:
         v = np.subtract(at, eye); d = np.linalg.norm(v); yaw, p = math.atan2(v[0], v[1]), math.asin(v[2] / d); x, y = int((.5 + yaw / math.tau) * W) % W, int((.5 - p / 2 / LAT) * H); c = a[max(0, y - 2):y + 3, max(0, x - 2):x + 3]; g = float(np.median(c)); s = 1e4 if g < .002 else 1.2 * math.exp((1 - g) * 6.3687)
+        if abs(p) > .46: print(f'{n:11s} > {to:11s} is at pitch {p:.2f}: hard to notice')
         if s < d * .82 - .3: bad += 1; print(f'{n:11s} > {to:11s} ring at {d:5.1f} m, but something stands at {s:5.1f} m   yaw {yaw:.2f} pitch {p:.2f}')
 print(bad, 'hidden')

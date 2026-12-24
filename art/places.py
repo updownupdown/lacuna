@@ -55,7 +55,7 @@ def arch_life():
     # niches either side, worn seats, and what people left on their way out
     st = laid(PALE, True)
     for sx in (-1, 1): box((.42, 1.15, .42), (sx * 1.18, -27.4, Z - .04), st, (0, 0, .02 * sx), .06)
-    pot((1.15, -27.75, Z + .38), .55); seedling_((-1.15, -27.2, Z + .38)); scratches(W(-1.33, -27.4, Z + .9, math.pi / 2), 61, ('man', 'boat', 'tally'), off=.02, s=.8); scratches(W(1.33, -27.4, Z + .8, -math.pi / 2), 63, ('boat', 'man', 'man'), off=.02, s=.8)
+    pot((1.15, -27.75, Z + .38), .55); seedling_((-1.15, -27.2, Z + .38)); scratches(W(-1.285, -28.18, Z + .9, math.pi / 2), 61, ('man', 'boat', 'tally'), off=.02, s=.8); scratches(W(1.285, -26.62, Z + .8, -math.pi / 2), 63, ('boat', 'man', 'man'), off=.02, s=.8)
 def seedling_(loc, s=.7): pot(loc, s); rnd = random.Random(5); bells([(loc[0] + rnd.uniform(-.05, .05), loc[1] + rnd.uniform(-.05, .05), loc[2] + .36 * s) for _ in range(8)], .45 * s, 3)
 
 def bell_top():

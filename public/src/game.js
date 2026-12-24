@@ -39,7 +39,7 @@ export const NODES = {
     { kind: 'go', to: 'square', at: [8, -14.5, 5.3], r: 2.2 }, { kind: 'go', to: 'boatstair', at: [25.5, -11, 6.6], r: 1.4, door: 1 }, { kind: 'rub', key: 'boatdoor', at: [25.26, -8.55, 7.1], r: 1.0 },
     { kind: 'go', to: 'path', at: [24.4, -14.4, 5.3], r: 1.7 }] },
   wardendoor: { eye: P(41.6, 13.6, 16.9), img: 'wardendoor', out: true, name: 'The Warden’s house', yaw: .7, spots: [
-    { kind: 'go', to: 'path', at: [40.6, 6.4, 14.0], r: 2 }, { kind: 'go', to: 'overlook', at: [42.5, 21.6, 16.5], r: 1.6 }, { kind: 'rub', key: 'wardendoor', at: [44.2, 16.7, 19.95], r: .75 }, { kind: 'dev', key: 'clock', at: [46.16, 15.83, 18.45], r: .8 },
+    { kind: 'go', to: 'path', at: [36.4, -.6, 10.8], r: 1.8 }, { kind: 'go', to: 'overlook', at: [42.5, 21.6, 16.5], r: 1.6 }, { kind: 'rub', key: 'wardendoor', at: [44.2, 16.7, 19.95], r: .75 }, { kind: 'dev', key: 'clock', at: [46.16, 15.83, 18.45], r: .8 },
     { kind: 'go', to: 'study', at: [44.4, 16.9, 17.9], r: 1.1, if: s => s.flags.warden, door: 1 }, { kind: 'say', text: 'Locked. There is no keyhole, only the clock beside it.', at: [44.4, 16.9, 17.9], r: 1.0, if: s => !s.flags.warden }] },
   threshold: { eye: P(-2.6, 53.2, .14), img: 'threshold', out: true, dusk: true, name: 'The Mouth', yaw: .1, spots: [
     { kind: 'go', to: 'terrace', at: [2, 20, .3], r: 5, boat: 1 }, { kind: 'rub', key: 'mouthcreed', at: [-4.4, 55.3, 2.45], r: .95 }, { kind: 'dev', key: 'creed', at: [-4.4, 55.3, 1.2], r: .8 },
@@ -75,8 +75,8 @@ export const NODES = {
     { kind: 'say', text: 'Somebody has tried to write it again and again, and cut it out each time.', at: [1.64, 3.09, 2.3], r: 1 }, { kind: 'say', text: 'A model of the moon and the water. It has been stopped halfway between.', at: [-.2, 1.2, 1.4], r: .55 }] },
   // ---- places that ask for nothing
   jettyend: { eye: P(.35, -48.4, 4.58), img: 'jettyend', out: true, name: 'The end of the jetty', yaw: 3.0, spots: [
-    { kind: 'go', to: 'landing', at: [0, -41, 4.9], r: 1.7 }, { kind: 'go', to: 'sland', at: [4.3, -47.7, 4.5], r: 1.9, if: s => s.flags.pin && s.tide === 'high', boat: 1 },
-    { kind: 'say', text: s => s.flags.pin ? 'The oar pin fits. But the boat hangs in the air, a long way above the mud.' : 'A boat slung over the water, oars and all. One of the pins that an oar turns on has gone, and it will not row without it.', at: [4.3, -47.7, 4.5], r: 1.9, if: s => !(s.flags.pin && s.tide === 'high') },
+    { kind: 'go', to: 'landing', at: [0, -41, 4.9], r: 1.7 }, { kind: 'go', to: 'sland', at: [4.3, -48.85, 4.5], r: 1.9, if: s => s.flags.pin && s.tide === 'high', boat: 1 },
+    { kind: 'say', text: s => s.flags.pin ? 'The oar pin fits. But the boat hangs in the air, a long way above the mud.' : 'A boat slung over the water, oars and all. One of the pins that an oar turns on has gone, and it will not row without it.', at: [4.3, -48.85, 4.5], r: 1.9, if: s => !(s.flags.pin && s.tide === 'high') },
     { kind: 'say', text: 'There is a rock to the south, with a tower on it. No smoke.', at: [40, -330, 18], r: 22 }] },
   arch: { eye: P(0, -27.3, 5.26), img: 'arch', out: true, name: 'The quay gate', yaw: 0, spots: [
     { kind: 'go', to: 'landing', at: [0, -34, 4.9], r: 1.8 }, { kind: 'go', to: 'square', at: [-1.8, -21.6, 5.4], r: 1.8 }, { kind: 'say', text: 'Boats and people, scratched small, one over another. It is what you do with your hands while you wait.', at: [-1.33, -27.4, 6.4], r: .7 }] },
@@ -85,7 +85,7 @@ export const NODES = {
   belltop: { eye: P(17.55, -13.95, 15.04), img: 'belltop', out: true, name: 'The bells', yaw: -.3, spots: [
     { kind: 'go', to: 'belfry', at: [17.7, -15.3, 15.1], r: .8, door: 1 }, { kind: 'say', text: 'The larger one hangs lower. Its lip is worn bright on one side only.', at: [16.87, -15.44, 16.7], r: .9 }] },
   path: { eye: P(35.4, -2.04, 9.08), img: 'path', out: true, name: 'The headland steps', yaw: -1.2, spots: [
-    { kind: 'go', to: 'east', at: [31.0, -6.3, 7.2], r: 1.6 }, { kind: 'go', to: 'wardendoor', at: [39.6, 4.2, 12.2], r: 1.8 }] },
+    { kind: 'go', to: 'east', at: [30.3, -4.0, 8.9], r: 1.3 }, { kind: 'go', to: 'wardendoor', at: [39.6, 4.2, 12.2], r: 1.8 }] },
   overlook: { eye: P(43.4, 26.6, 16.17), img: 'overlook', out: true, name: 'The three seats', yaw: -1.2, spots: [
     { kind: 'go', to: 'wardendoor', at: [42.4, 19.4, 16.7], r: 1.6 }, { kind: 'say', text: 'Three stone seats, facing the great door. Only the middle one is worn.', at: [41.6, 26.6, 15.4], r: 1.3 }, { kind: 'say', text: 'A harp for the wind. It is not quite in tune with the bells.', at: [43.7, 29.3, 15.2], r: 1.3 }] },
   westshore: { eye: P(-33.4, -17.2, 7.3), img: 'westshore', out: true, name: 'The boat graves', yaw: 2.6, spots: [

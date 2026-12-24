@@ -184,6 +184,7 @@ export class Viewer {
       if (d) soft();
       im.close(); d?.close(); ps.forEach(p => p.close()); return out;
     })();
+    this.busy = (this.busy || 0) + 1; job.catch(() => {}).then(() => { this.busy--; });
     this.cache.set(spec.key, job); job.catch(() => this.cache.delete(spec.key));
     // keep a handful of places in memory
     const drop = [...this.cache.keys()].slice(0, Math.max(0, this.cache.size - 5)).filter(k => k !== spec.key && k !== this.a?.key && k !== this.b?.key);
@@ -243,7 +244,12 @@ export class Viewer {
     requestAnimationFrame(t => this.loop(t)); if (this.dead || !this.a || this.paused || document.hidden) { this.last = now; return; }
     const raw = (now - this.last) / 1000, dt = Math.min(.05, raw); this.last = now; this.time += dt;
     // settle on a drawing size the phone can hold
-    this.avg = (this.avg ?? .016) * .95 + raw * .05; if (raw < .5) { if (this.avg > .024 && this.scale > .55) { this.scale *= .9; this.avg = .018; } }
+    // (moments spent loading or walking say nothing about that; and what was given up for one slow moment is tried again later)
+    if (this.busy || this.fade || raw > .12) this.calm = 0; else if ((this.calm = (this.calm || 0) + raw) > .8) {
+      this.avg = (this.avg ?? .016) * .96 + raw * .04; this.good = this.avg < .0185 ? (this.good || 0) + raw : 0;
+      if (this.avg > .024 && this.scale > .55) { this.top = this.tried ? this.scale * .9 : this.top; this.tried = false; this.scale *= .9; this.avg = .018; this.good = 0; }
+      else if (this.good > 5 && this.scale * 1.1 <= (this.top ?? 1) + .01) { this.scale = Math.min(1, this.scale * 1.1); this.good = 0; this.tried = true; }
+    }
     if (this.held || this.fade) this.sweep = null; if (this.sweep) { const w = this.sweep; w.t = Math.min(1, w.t + dt / w.T); this.yaw = w.from + w.d * w.t * w.t * (3 - 2 * w.t); this.pitch *= 1 - Math.min(1, dt * 2); if (w.t >= 1) this.sweep = null; }
     if (!this.held) { const k = Math.exp(-dt * 5); this.yaw += this.vy * dt; this.pitch += this.vp * dt; this.vy *= k; this.vp *= k; }
     this.pitch = Math.max(-.72, Math.min(.72, this.pitch));
