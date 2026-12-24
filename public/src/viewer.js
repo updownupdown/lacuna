@@ -70,7 +70,7 @@ vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, sampler2D sk, sampler2D 
   float soft_=min(.02+foot*.25,.22), under=smoothstep(-.6*soft_,soft_,dv);
   if(gap>0.){ vec4 un=smoothstep(vec4(-.03),vec4(.05),L+lap-hh); under=dot(un,ww); under=smoothstep(.12,.88,under); float m=dot(un,ww); if(m>.001) sz=dot(un*hh,ww)/m; dv=L+lap-sz; }
   under=mix(1.,under,al); if(under<=0.) return dry; if(al<.5){ sz=-8.; dv=L-sz; }
-  vec2 g=waves(P.xy,foot)*(.035+.30*W.y)/(1.+foot*5.); vec3 n=normalize(vec3(-g,1.));
+  /* what the ebb leaves behind lies in still pools */ float deepsea=smoothstep(-5.3,-4.2,L); vec2 g=waves(P.xy,foot)*(.035+.30*W.y)*mix(.35,1.,deepsea)/(1.+foot*5.); vec3 n=normalize(vec3(-g,1.));
   float path=max(0.,L-sz)/max(.10,-d.z);
   vec2 ruv=uv+g*vec2(.007,.014)*min(1.,path*.35)*smoothstep(60.,2.,t); vec4 bq=textureLod(pano,ruv,W.y*1.2); float clear_=bq.a*smoothstep(L+.10,L-.06,hgt(textureLod(aux,ruv,0.).r)); vec3 below=lin(bq.rgb);   // what stands above the water is not seen through it
   vec3 B=tile(P.xy+d.xy*min(path,6.)+vec2(.10,.07)*time,3.1,foot), C2=tile(P.yx*1.1-vec2(.08,.11)*time,3.9,foot); float cau=min(B.b,C2.b)*4.6-.35; below*=1.+day*cau*exp(-path*.16)*smoothstep(.0,.5,dv)*smoothstep(40.,8.,t);
@@ -82,12 +82,12 @@ vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, sampler2D sk, sampler2D 
   for(int i=0;i<19;i++){ vec3 h=P+c0*s-E; float dd=length(h), k=inv(broad,h/dd); if(k>.0014&&dd*k>1.012&&dd*nearness(textureLod(aux,uvOf(h/dd),0.).g)>.8){ if(dd-1./k<(s-last)*1.6+.6+dd*.06){ hit=true; break; } if(hid<=0.) hid=1./k>14.?s:-1.; } last=s; s*=1.38; }
   if(hit){ float a=last,b=s; for(int i=0;i<6;i++){ float m=.5*(a+b); vec3 h=P+c0*m-E; float dd=length(h); if(dd*inv(broad,h/dd)>1.012) b=m; else a=m; } land=b; } else if(hid!=0.) land=hid>0.?hid:30.;
   vec3 H=P+r*land-E; float hd=length(H); vec3 hn=H/hd; vec2 hu=uvOf(hn); vec2 gx=dFdx(hu), gy=dFdy(hu); gx.x-=floor(gx.x+.5); gy.x-=floor(gy.x+.5); vec2 ps=vec2(textureSize(pano,0)); float lod=clamp(max(.5*log2(max(dot(gx*ps,gx*ps),dot(gy*ps,gy*ps))+1e-6)+.2,W.y*(.6+1.1*log2(1.+foot*7.))),0.,5.); vec4 rq=textureLod(pano,hu,lod);
-  float veil=smoothstep(1.5,2.6,hd*inv(broad,hn)); if(veil>0.) rq=mix(rq,textureLod(pano,hu,5.5),veil);   // something close by stands in front of what is mirrored
+  float veil=smoothstep(1.4,2.2,hd*max(inv(broad,hn),nearness(textureLod(aux,hu,0.).g))); if(veil>0.){ vec4 fr=textureLod(pano,hu,5.5); fr.a*=smoothstep(.02,.10,textureLod(broad,hu,0.).b); rq=mix(rq,fr,veil); }   // something close by stands in front of what is mirrored: take the open sky if that is what is behind it
   vec3 refl=mix(sky(base(sk,r),cl,r,day,T4.x,sun),lin(rq.rgb),rq.a);
   float sg=.13*W.y+.004, cv=clamp(dot(-d,n),0.,1.); float F=.02+.98*pow(1.-cv,5.*exp(-2.2*sg))/(1.+14.*pow(sg,1.5));
   vec3 c=mix(body,refl,clamp(F,0.,1.));
   { float sp=max(0.,dot(r,sun)); c+=(1.-rq.a)*mix(vec3(1.,.55,.28),vec3(1.,.93,.8),day)*(pow(sp,900.)*5.+pow(sp,90.)*.22)*(.25+.75*W.y); }
-  float lace=min(tile(P.xy+vec2(.05,.03)*time,1.9,foot).b+.10,1.)*1.3, edge=smoothstep(.30,.0,abs(dv)); float fm=edge*smoothstep(.62-edge*.42,.95-edge*.30,lace+.35*vnoise(P.xy*1.3+time*.2))*(.15+.85*W.y)*smoothstep(48.,9.,t)*step(gap,.01); c=mix(c,mix(vec3(.55,.45,.45),vec3(.80,.86,.85),day),fm*.75);
+  float lace=min(tile(P.xy+vec2(.05,.03)*time,1.9,foot).b+.10,1.)*1.3, edge=smoothstep(.30,.0,abs(dv)); float fm=edge*smoothstep(.62-edge*.42,.95-edge*.30,lace+.35*vnoise(P.xy*1.3+time*.2))*(.15+.85*W.y)*smoothstep(48.,9.,t)*step(gap,.01)*deepsea; c=mix(c,mix(vec3(.55,.45,.45),vec3(.80,.86,.85),day),fm*.75);
   float far=1.-exp(-t/420.); vec3 hz=base(sk,vec3(d.xy,.012)); c=mix(c,hz,far*.85); c=air(c,E,d,t,W,sun,day,T4.x);
   return mix(dry,c,under);
 }
@@ -113,8 +113,10 @@ precision highp float; uniform sampler2D aux; uniform int step_; out vec4 o;
 void main(){ ivec2 n=textureSize(aux,0), p=ivec2(gl_FragCoord.xy); float g=0., k=0., t=0.;
   if(step_==0){ ivec2 c=p*8+4; for(int y=-7;y<=7;y+=2) for(int x=-7;x<=7;x+=2){ float w=(8.-abs(float(x)))*(8.-abs(float(y))), v=texelFetch(aux,ivec2((c.x+x+n.x)%n.x,clamp(c.y+y,0,n.y-1)),0).g; t+=w; if(v>.002){ g+=v*w; k+=w; } } o=k>t*.5?vec4(g/k,1.,0.,1.):vec4(0.,0.,0.,1.); return; }
   // first what is thinner than a few steps is taken away (nearest gives way to what is behind it), then the solid shapes grow back to their size
-  float a=step_==1?2.:0.; for(int y=-3;y<=3;y++) for(int x=-3;x<=3;x++){ vec4 v=texelFetch(aux,ivec2((p.x+x+n.x)%n.x,clamp(p.y+y,0,n.y-1)),0); float q=v.g>.5?v.r:0.; a=step_==1?min(a,q):max(a,q); }
-  o=a>.002?vec4(a,1.,0.,1.):vec4(0.,0.,0.,1.); }`;
+  float a=step_==1?2.:0., b=2.; for(int y=-3;y<=3;y++) for(int x=-3;x<=3;x++){ vec4 v=texelFetch(aux,ivec2((p.x+x+n.x)%n.x,clamp(p.y+y,0,n.y-1)),0); float q=v.g>.5?v.r:0.; a=step_==1?min(a,q):max(a,q); }
+  // and what most likely lies behind all that: the farthest thing to be seen a little to either side
+  if(step_==2) for(int y=-1;y<=1;y++) for(int x=-14;x<=14;x++){ vec4 v=texelFetch(aux,ivec2((p.x+x+n.x)%n.x,clamp(p.y+y*3,0,n.y-1)),0); b=min(b,v.g>.5?v.r:0.); }
+  o=a>.002?vec4(a,1.,b>1.5?0.:b,1.):vec4(0.,0.,0.,1.); }`;
 
 // Leaves and petals carried on the wind: a few points, each finding its own way through the air.
 const PV = `#version 300 es

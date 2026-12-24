@@ -83,17 +83,17 @@ export const NODES = {
   crane: { eye: P(-13.2, -11.2, 5.26), img: 'crane', out: true, name: 'The crane', yaw: .4, spots: [
     { kind: 'go', to: 'square', at: [-7.4, -16.2, 5.4], r: 1.8 }, { kind: 'go', to: 'terrace', at: [-3.4, -8.2, 5.4], r: 1.8 }, { kind: 'go', to: 'stairs', at: [-19.6, -8.6, 5.4], r: 1.8 }] },
   belltop: { eye: P(17.55, -13.95, 15.04), img: 'belltop', out: true, name: 'The bells', yaw: -.3, spots: [
-    { kind: 'go', to: 'belfry', at: [17.7, -15.3, 15.1], r: .8, door: 1 }, { kind: 'say', text: 'The larger one hangs lower. Its lip is worn bright on one side only.', at: [16.87, -15.44, 16.7], r: .9 }] },
+    { kind: 'go', to: 'belfry', at: [17.8, -16.5, 15.5], r: .8, door: 1 }, { kind: 'say', text: 'The larger one hangs lower. Its lip is worn bright on one side only.', at: [16.87, -15.44, 16.7], r: .9 }] },
   path: { eye: P(35.4, -2.04, 9.08), img: 'path', out: true, name: 'The headland steps', yaw: -1.2, spots: [
     { kind: 'go', to: 'east', at: [30.3, -4.0, 8.9], r: 1.3 }, { kind: 'go', to: 'wardendoor', at: [39.6, 4.2, 12.2], r: 1.8 }] },
   overlook: { eye: P(43.4, 26.6, 16.17), img: 'overlook', out: true, name: 'The three seats', yaw: -1.2, spots: [
     { kind: 'go', to: 'wardendoor', at: [42.4, 19.4, 16.7], r: 1.6 }, { kind: 'say', text: 'Three stone seats, facing the great door. Only the middle one is worn.', at: [41.6, 26.6, 15.4], r: 1.3 }, { kind: 'say', text: 'A harp for the wind. It is not quite in tune with the bells.', at: [43.7, 29.3, 15.2], r: 1.3 }] },
   westshore: { eye: P(-33.4, -17.2, 7.3), img: 'westshore', out: true, name: 'The boat graves', yaw: 2.6, spots: [
-    { kind: 'go', to: 'stairs', at: [-29.3, -11.8, 6.8], r: 1.6 }, { kind: 'say', text: 'Half a boat, stood on its end in the grass. There is a paddle leaning on the next one, and nothing on this.', at: [-31, -19.8, 8.2], r: 1.2 }, { kind: 'say', text: 'Seven bronze hoops, each as tall as a house, going down into the hill. Nobody seems to have thought them worth a word.', at: [-24, -42, 8], r: 7 }] },
+    { kind: 'go', to: 'stairs', at: [-29.3, -11.8, 6.8], r: 1.6 }, { kind: 'say', text: 'Half a boat, stood on its end in the grass. A small notch is cut in the edge for each year at sea.', at: [-36.95, -16.0, 9.3], r: .75 }, { kind: 'say', text: 'A shorter one. Three notches. Somebody still brings flowers.', at: [-36.1, -19.25, 8.0], r: .7 }, { kind: 'say', text: 'Seven bronze hoops, each as tall as a house, going down into the hill. Nobody seems to have thought them worth a word.', at: [-24, -42, 8], r: 7 }] },
   streetend: { eye: P(-24.4, 18.6, -3.56), img: 'streetend', out: true, low: true, name: 'The foot of the street', yaw: 0, spots: [
-    { kind: 'go', to: 'street', at: [-24.6, 11, -3.2], r: 1.7 }, { kind: 'go', to: 'school', at: [-25, 23.4, -2.3], r: 1.7, door: 1 }, { kind: 'go', to: 'seabed', at: [-19.2, 14.9, -3.2], r: 1.5 }] },
+    { kind: 'go', to: 'street', at: [-24.6, 11, -3.2], r: 1.7 }, { kind: 'go', to: 'school', at: [-25, 23.4, -2.3], r: 1.7, door: 1 }, { kind: 'go', to: 'seabed', at: [-18.5, 22.4, -3.6], r: 1.5 }] },
   seabed: { eye: P(-11.5, 14.0, -4.92), img: 'seabed', out: true, low: true, name: 'The sea floor', yaw: .5, spots: [
-    { kind: 'go', to: 'streetend', at: [-17.8, 14.9, -3.9], r: 1.6 }, { kind: 'go', to: 'doorfoot', at: [-3.4, 26.6, -4.6], r: 2 },
+    { kind: 'go', to: 'streetend', at: [-15.0, 14.5, -4.2], r: 1.4 }, { kind: 'go', to: 'doorfoot', at: [-3.4, 26.6, -4.6], r: 2 },
     { kind: 'take', key: 'pin', say: 'A wrecked boat, on its side. You work one of its oar pins loose. Bronze, and hardly worn.', at: [-13.9, 11.3, -3.8], r: 1.2, if: s => !s.flags.pin }, { kind: 'say', text: 'She will not float again. Three pins left.', at: [-13.9, 11.3, -3.8], r: 1.1, if: s => s.flags.pin }] },
   doorfoot: { eye: P(5.0, 41.0, -5.37), img: 'doorfoot', out: true, low: true, name: 'Below the great door', yaw: 0, spots: [
     { kind: 'go', to: 'seabed', at: [-2.8, 29, -4.7], r: 2 }, { kind: 'say', text: 'The doorstep is far over your head. Whoever built this did not mean it to be reached from here.', at: [6, 54.5, .2], r: 4.5 }] },

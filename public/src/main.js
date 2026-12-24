@@ -15,7 +15,7 @@ const keep = () => { try { localStorage.setItem(SET, JSON.stringify(settings)); 
 
 const SUN = { day: [-.72, -.51, .47], dusk: [-.93, .37, .04] };
 const PETALS = { square: 34, terrace: 14, east: 12, stairs: 10, wardendoor: 26, landing: 7, overlook: 18, path: 8, westshore: 16, crane: 8, arch: 5, belltop: 6, scourt: 26, scamp: 8, spath: 8, shead: 12 };
-const LVL = { high: 4, low: -4, slack: 0 }, WIND = { high: 1, low: .5, slack: .05 };
+const LVL = { high: 4, low: -5.5, slack: 0 }, WIND = { high: 1, low: .5, slack: .05 };
 function spec(id = S.node) {
   const n = G.NODES[id], src = G.picture(S, id), dusk = S.tide === 'slack' || n.dusk, ps = (n.patch?.(S) || []).filter(p => meta.patches[p]);
   return { key: src + '|' + ps.join(), src: 'img/pano/' + src, eye: n.eye, water: !!n.out, light: dusk ? .45 : 1, sun: dusk ? SUN.dusk : SUN.day, petals: PETALS[id] || 0, patches: ps.map(p => ({ src: `img/pano/${p}.webp`, x: meta.patches[p][0], y: meta.patches[p][1] })) };
