@@ -49,7 +49,9 @@ vec3 air(vec3 c, vec3 E, vec3 d, float D, vec4 W, vec3 sun, float day, float hou
   float calm=1.-smoothstep(.02,.5,W.y), z0=E.z-W.x, k=d.z*D, H=9., h=2.1; D=min(D,900.);
   float hi=exp(-max(z0,0.)/H)*(abs(k)<.01?1.:(1.-exp(-k/H))*H/k), lo=exp(-max(z0,0.)/h)*(abs(k)<.01?1.:(1.-exp(-clamp(k,-60.,200.)/h))*h/k);
   vec3 a=E+d*min(D*.35,30.), b=E+d*min(D*.8,95.); vec2 v=time*vec2(.42,.23); float n=vnoise((a.xy+v)*.055)*.45+vnoise((b.xy+v)*.030+7.)*.55; n=smoothstep(.34,.80,n);
-  float t=D*(hi*mix(.0016,.0030,1.-day)+lo*n*mix(.0040,.0170,max(calm,.35*(1.-day)))); return mix(c,airlight(d,sun,day,hour),(1.-exp(-t))*.92); }
+  float ta=D*hi*mix(.0016,.0030,1.-day), tb=D*lo*n*mix(.0040,.0170,max(calm,.35*(1.-day)))*mix(.55,1.,day), t=ta+tb;
+  vec3 al=airlight(d,sun,day,hour); float g=dot(al,vec3(.3,.5,.2)); vec3 low=mix(g*vec3(.60,.74,1.),al,max(day,smoothstep(40.,260.,D)));   /* at dusk the mist close by lies in shade and takes the blue of the sky */
+  return mix(c,mix(al,low,tb/max(t,1e-6)),(1.-exp(-t))*.92); }
 vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, sampler2D sk, sampler2D broad, vec3 E, vec4 W, vec4 T4, vec3 sun, vec3 d){
   vec2 uv=uvOf(d); bool live=W.w>.5; vec4 A=live?textureLod(aux,uv,0.):vec4(0.,1.,0.,0.); float day=smoothstep(.5,.9,W.z);
   if(live&&A.b>.02){ float ph=uv.x*310.+uv.y*170.; uv+=A.b*(.25+.75*W.y)*vec2(sin(time*1.55+ph)+.5*sin(time*2.7+ph*1.7),.8*cos(time*1.25+ph*1.3))*vec2(.00042,.0009); }
@@ -74,8 +76,8 @@ vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, sampler2D sk, sampler2D 
   float path=max(0.,L-sz)/max(.10,-d.z);
   vec2 ruv=uv+g*vec2(.007,.014)*min(1.,path*.35)*smoothstep(60.,2.,t); vec4 bq=textureLod(pano,ruv,W.y*1.2); float clear_=bq.a*smoothstep(L+.10,L-.06,hgt(textureLod(aux,ruv,0.).r)); vec3 below=lin(bq.rgb);   // what stands above the water is not seen through it
   vec3 B=tile(P.xy+d.xy*min(path,6.)+vec2(.10,.07)*time,3.1,foot), C2=tile(P.yx*1.1-vec2(.08,.11)*time,3.9,foot); float cau=min(B.b,C2.b)*4.6-.35; below*=1.+day*cau*exp(-path*.16)*smoothstep(.0,.5,dv)*smoothstep(40.,8.,t);
-  vec3 deep=mix(vec3(.030,.048,.075),mix(vec3(.010,.088,.105),vec3(.030,.085,.085),T4.x),day);
-  vec3 Tr=exp(-path*vec3(.46,.155,.135))*clear_; vec3 body=below*Tr*vec3(.86,.97,.97)+deep*(1.-Tr);
+  vec3 deep=mix(vec3(.022,.046,.074),mix(vec3(.010,.088,.105),vec3(.030,.085,.085),T4.x),day);
+  vec3 Tr=exp(-path*vec3(.46,.155,.135)*mix(3.2,1.,day)-(1.-day)*vec3(.9,.55,.35)*smoothstep(0.,.5,path))*clear_; vec3 body=below*Tr*vec3(.86,.97,.97)+deep*(1.-Tr);
   vec3 r=reflect(d,n); r.z=abs(r.z)+.002; r=normalize(r);
   // Where a reflection lands is found as if the water were calm, so it cannot flicker; the waves then only bend and soften the look at it.
   vec3 c0=normalize(vec3(d.xy,-d.z+.002)); float s=.35, last=0., land=160., hid=0.; bool hit=false;
@@ -88,7 +90,7 @@ vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, sampler2D sk, sampler2D 
   vec3 c=mix(body,refl,clamp(F,0.,1.));
   { float sp=max(0.,dot(r,sun)); c+=(1.-rq.a)*mix(vec3(1.,.55,.28),vec3(1.,.93,.8),day)*(pow(sp,900.)*5.+pow(sp,90.)*.22)*(.25+.75*W.y); }
   float lace=min(tile(P.xy+vec2(.05,.03)*time,1.9,foot).b+.10,1.)*1.3, edge=smoothstep(.30,.0,abs(dv)); float fm=edge*smoothstep(.62-edge*.42,.95-edge*.30,lace+.35*vnoise(P.xy*1.3+time*.2))*(.15+.85*W.y)*smoothstep(48.,9.,t)*step(gap,.01)*deepsea; c=mix(c,mix(vec3(.55,.45,.45),vec3(.80,.86,.85),day),fm*.75);
-  float far=1.-exp(-t/420.); vec3 hz=base(sk,vec3(d.xy,.012)); c=mix(c,hz,far*.85); c=air(c,E,d,t,W,sun,day,T4.x);
+  float far=(1.-exp(-t/420.))*mix(smoothstep(25.,220.,t),1.,day); vec3 hz=base(sk,vec3(d.xy,.012)); c=mix(c,hz,far*.85); c=air(c,E,d,t,W,sun,day,T4.x);
   return mix(dry,c,under);
 }
 vec3 grade(vec3 c, vec4 T4, vec4 W, sampler2D pano, sampler2D cl, vec3 sun, vec3 d){

@@ -35,7 +35,7 @@ def pano():
     for t, nm, g in (('high', 'sky_day', DAY), ('mid', 'sky_dusk', DUSK)):
         p = f'{F2}/sky_{t}.exr'
         if os.path.exists(p) and newer(p, f'{ROOT}/img/tex/{nm}.webp'): rgb = post.load(p)[0]; Image.fromarray(post.grade(rgb, None, vig=0, grain=0, **dict(g, haze=None, glow=.02))).save(f'{ROOT}/img/tex/{nm}.webp', lossless=True, method=6); done.append(nm)
-    for p in sorted(glob.glob(F2 + '/*.exr')):
+    for p in sorted(q for q in glob.glob(F2 + '/*.exr') if 'patch_' not in q):
         nm, t = os.path.basename(p)[:-4].rsplit('_', 1)
         if nm in ('sky', 'aux') or t not in ('high', 'mid') or time.time() - os.path.getmtime(p) < 4: continue
         dst = PD + nm + ('_day' if t == 'high' else '_dusk')

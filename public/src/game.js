@@ -101,25 +101,25 @@ export const NODES = {
   sland: { eye: P(25.6, -314.6, 4.88), img: 'sland', out: true, name: 'The landing on Strake', yaw: 3.0, spots: [
     { kind: 'go', to: 'jettyend', at: [28, -307, 4.4], r: 2.4, boat: 1 }, { kind: 'go', to: 'scamp', at: [26.6, -321.6, 6.8], r: 1.6 }, { kind: 'rub', key: 'strakemark', at: [29.4, -319.0, 5.35], r: .9 }] },
   scamp: { eye: P(27.6, -327.4, 8.36), img: 'scamp', out: true, name: 'The winter camp', yaw: 3.0, spots: [
-    { kind: 'go', to: 'sland', at: [27, -320.6, 7.8], r: 1.5 }, { kind: 'go', to: 'scourt', at: [34.6, -329.9, 9.0], r: 1.5 }, { kind: 'go', to: 'sbeach', at: [21.6, -334.2, 8.2], r: 1.5 }, { kind: 'rub', key: 'campstone', at: [31.8, -328.5, 9.35], r: .95 }, { kind: 'read', key: 'winter', at: [30.4, -331.6, 8.95], r: .55 },
+    { kind: 'go', to: 'sland', at: [27, -320.6, 7.8], r: 1.5 }, { kind: 'go', to: 'scourt', at: [34.0, -331.7, 8.4], r: 1.2 }, { kind: 'go', to: 'sbeach', at: [21.6, -334.2, 8.2], r: 1.5 }, { kind: 'rub', key: 'campstone', at: [31.8, -328.5, 9.35], r: .95 }, { kind: 'read', key: 'winter', at: [30.4, -331.6, 8.95], r: .55 },
     { kind: 'say', text: 'A hearth, long cold. Somebody has laid the next fire and not lit it.', at: [27, -330.6, 8.8], r: .9 }] },
   scourt: { eye: P(39.4, -333.2, 10.66), img: 'scourt', out: true, name: 'The young tree', yaw: 2.6, spots: [
-    { kind: 'go', to: 'scamp', at: [34.6, -329.6, 9.2], r: 1.5 }, { kind: 'go', to: 'spath', at: [45.2, -329.6, 13.0], r: 1.7 }, { kind: 'read', key: 'ossel2', at: [43.4, -333.5, 11.15], r: .6 },
+    { kind: 'go', to: 'scamp', at: [29.2, -330.5, 8.7], r: 1.6 }, { kind: 'go', to: 'spath', at: [43.6, -330.8, 11.7], r: 1.1 }, { kind: 'read', key: 'ossel2', at: [43.4, -333.5, 11.15], r: .6 },
     { kind: 'take', key: 'watered', say: 'You carry a jar to the tree and pour it slowly round the roots. The ground drinks it at once.', at: [40.3, -333.6, 11.0], r: .8, if: s => !s.flags.watered }, { kind: 'say', text: 'Wet earth. It smells like a garden.', at: [41.5, -335.5, 11.2], r: 1.1, if: s => s.flags.watered }] },
   spath: { eye: P(48.6, -327.8, 17.05), img: 'spath', out: true, name: 'The climb', yaw: 1.4, spots: [
-    { kind: 'go', to: 'scourt', at: [43.4, -330.8, 12.6], r: 1.6 }, { kind: 'go', to: 'shead', at: [54.2, -328.5, 22.6], r: 1.8 }] },
+    { kind: 'go', to: 'scourt', at: [25.0, -330.5, 8.4], r: 2.6 }, { kind: 'go', to: 'shead', at: [50.25, -327.7, 18.95], r: .45 }] },
   shead: { eye: P(57.4, -329.8, 23.66), img: 'shead', out: true, name: 'The gauge house', yaw: 1.57, spots: [
-    { kind: 'go', to: 'spath', at: [53.0, -328.6, 23.0], r: 1.4 }, { kind: 'go', to: 'gaugeroom', at: [60.2, -329.5, 25.4], r: 1.3, door: 1 }, { kind: 'rub', key: 'gaugedoor', at: [60.0, -329.5, 27.85], r: .85 },
+    { kind: 'go', to: 'spath', at: [54.0, -328.35, 23.55], r: .95 }, { kind: 'go', to: 'gaugeroom', at: [60.2, -329.5, 25.4], r: 1.3, door: 1 }, { kind: 'rub', key: 'gaugedoor', at: [60.0, -329.5, 27.85], r: .85 },
     { kind: 'say', text: 'Bronze marks, one above another, up the outside of the wall. The gaps between them get smaller.', at: [60.6, -331.0, 29.6], r: 1.1 }] },
   sbeach: { eye: P(10.6, -339.4, 4.93), img: 'sbeach', out: true, name: 'The shingle', yaw: -2.2, spots: [
-    { kind: 'go', to: 'scamp', at: [17.4, -336.6, 8.0], r: 1.7 }, { kind: 'say', text: 'A great bronze float, as big as a cart. Its chain goes down into the stones and does not come up again.', at: [5.8, -336.4, 5.8], r: 1.4 }] },
+    { kind: 'go', to: 'scamp', at: [16.75, -337.15, 6.1], r: 1.1 }, { kind: 'say', text: 'A great bronze float, as big as a cart. Its chain goes down into the stones and does not come up again.', at: [5.8, -336.4, 5.8], r: 1.4 }] },
   gaugeroom: { eye: [.05, -2.05, 1.65], img: 'gaugeroom', name: 'Inside the gauge house', yaw: 0, patch: s => s.flags.gauge ? ['gaugeroom_open'] : [], spots: [
     { kind: 'go', to: 'shead', at: [0, -3.5, 1.4], r: 1.2, door: 1 }, { kind: 'rub', key: 'gaugetable', at: [-2.36, 1.66, 2.1], r: 1.3 }, { kind: 'read', key: 'gaugebook', at: [-1.95, -1.35, .9], r: .5 },
     { kind: 'dev', key: 'gauge', at: [.12, 3.0, 2.4], r: 1.0 }, { kind: 'dev', key: 'gauge', at: [1.3, 2.4, 1.15], r: .55 },
     { kind: 'go', to: 'scrown', at: [2.2, .75, 1.7], r: 1.0, if: s => s.flags.gauge, door: 1 }, { kind: 'say', text: 'A ladder, behind bars. The bars run down into the same stone as the bronze plate.', at: [2.2, .75, 1.7], r: 1.0, if: s => !s.flags.gauge },
     { kind: 'say', text: 'Two chains go down into the dark. Far below, something very large is floating.', at: [0, .4, .5], r: .9 }] },
   scrown: { eye: P(62.4, -329.5, 37.15), img: 'scrown', out: true, name: 'The lamp', yaw: 0, spots: [
-    { kind: 'go', to: 'gaugeroom', at: [64.2, -331.2, 37.3], r: .8, door: 1 }, { kind: 'read', key: 'crown', at: [62.3, -331.5, 37.65], r: .6 }, { kind: 'say', text: 'Thole, all of it, small enough to cover with your thumb.', at: [0, 10, 14], r: 30 }] },
+    { kind: 'go', to: 'gaugeroom', at: [64.55, -331.0, 37.22], r: .62 }, { kind: 'read', key: 'crown', at: [62.3, -331.5, 37.65], r: .6 }, { kind: 'say', text: 'Thole, all of it, small enough to cover with your thumb.', at: [0, 10, 14], r: 30 }] },
   gateroom: { eye: [0, -3.3, 1.75], img: s => s.flags.gate ? 'gateroom_open' : 'gateroom', dusk: true, name: 'Inside the Mouth', yaw: 0, spots: [
     { kind: 'go', to: 'threshold', at: [0, -5.9, 1.8], r: 3, door: 1 }, { kind: 'dev', key: 'drum8', at: [0, -1.75, 1.3], r: .95, if: s => !s.flags.gate }, { kind: 'go', to: 'ending', at: [0, 14, 1.9], r: 3.6, if: s => s.flags.gate }] },
   ending: { eye: [4.7, 1, 1.75], img: 'ending', dusk: true, name: 'The far side', yaw: 0, spots: [

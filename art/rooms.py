@@ -451,7 +451,11 @@ def study():
     for pts in ([(-.52, .24), (-.3, .19), (-.05, .15), (.2, .17), (.52, .11)], [(-.5, .70), (-.38, .55), (-.40, .36), (-.46, .24)]): o = tube([(x, -.029, z) for x, z in pts], .0045, ik, res=2); o.matrix_basis = M_ @ o.matrix_basis
     for i in range(9): x, z = rr.uniform(-.5, .5), rr.choice([rr.uniform(.12, .22), rr.uniform(.72, .82)]); o = lathe([(0, 0), (.012, 0), (0, .004)], (x, -.028, z), ik, 8, (math.pi / 2, 0, 0)); o.matrix_basis = M_ @ o.matrix_basis; o = tube([(x + .025, -.029, z), (x + .09, -.029, z + .002)], .002, ik, res=1); o.matrix_basis = M_ @ o.matrix_basis
     t = math.radians(35); h = (3.45 * math.cos(t), 3.45 * math.sin(t)); R = (0, 0, t - math.pi / 2); st = stone(LIME, None); voussoirs(1.0, 1.1, .5, (*h, 0), st, R, .24, 9); prism(arch_pts(1.0, 1.1), .1, (h[0] * 1.04, h[1] * 1.04, 0), flat((.01, .008, .006), 1), R, 0); box((1.7, .6, .1), (*h, 1.42), st, R)
-    for i in range(7): lathe([(0, 0), (.03, .02), (.02, .1 + .05 * (i % 3)), (0, .2 + .06 * (i % 3))], (h[0] * .985 + .1 * (i - 3) * math.sin(t), h[1] * .985 - .1 * (i - 3) * math.cos(t), .08), flat((1, .36, .07), .5, 0, 12), 10)
+    # the fire has burned down: charred logs over a bed of embers
+    ru = random.Random(12); cx, sx = math.cos(t), math.sin(t); at = lambda u, v, z: (h[0] * 1.0 - u * sx - v * cx, h[1] * 1.0 + u * cx - v * sx, z)
+    for i in range(150):
+        u, v = ru.gauss(0, .17), ru.uniform(-.02, .20); q = math.hypot(u / .30, (v - .09) / .13); hot = max(0, 1 - q) * ru.uniform(.3, 1.4); pebble_(at(u, v, .05 + ru.uniform(0, .05) * (1.3 - min(1, q))), ru.uniform(.014, .034), flat((1, .16 + .22 * min(1, hot), .02 + .05 * hot), .8, 0, round(5 * hot, 1)) if hot > .12 else flat((.035, .03, .028) if ru.random() < .6 else (.24, .22, .20), .95), ru)
+    for a, b, r_ in (((-.36, .05, .10), (.28, .13, .15), .050), ((.36, .03, .10), (-.16, .16, .20), .044), ((-.10, .17, .10), (.14, .01, .23), .036)): tube([at(*a), at(*[(p + q) / 2 + ru.uniform(-.015, .015) for p, q in zip(a, b)]), at(*b)], r_, flat((.030, .024, .021), .95), res=10)
     lamp((h[0] * .92, h[1] * .92, .45), 55, (1, .45, .16), .15)
     # tide model: nested rings, moon and water
     b = bronze(.08, .22); p = Vector((-.2, 1.2, 0)); lathe([(.3, 0), (.3, .05), (.05, .1), (.04, .8), (.12, .9), (0, .92)], tuple(p), b, 32); cc = p + Vector((0, 0, 1.4))

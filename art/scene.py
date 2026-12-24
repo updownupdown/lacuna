@@ -43,12 +43,31 @@ def near(eye):
             c = o.matrix_world @ (sum((Vector(b) for b in o.bound_box), Vector()) / 8); d = (c - e).length - r; other = ('land2' in o.name) != (e.y < -200) if 'land' in o.name else d > 16; o.data = bpy.data.meshes[o['few'] if other else o['full']]; few += other; continue
         o.hide_render = h = far > 40 and 2 * r / far * px < 1.6; hid += h; o['left'] = 1
     print('NEAR', hid, 'left out', few, 'lightened', flush=True)
+RECUT = (('creed', 1.75, (-1.75, -35.2, 4.75), 70, {}), ('mouthcreed', 2.5, (-4.4, 55.3, 1.75), 64, {}), ('strakemark', 1.9, (SX - 10.6, SY + 11.0, 4.8), 62, {}), ('gaugedoor', 1.7, (60.0, -329.5, 27.5), 62, {}), ('campstone', 2.2, (31.8, -328.5, 8.6), 70, dict(ink=(.012, .022, .028))))
+def window(eye, key):
+    """draw only the part of the view that holds one carving"""
+    if key[0] == '@': x, y, z, r = map(float, key[1:].split(',')); pts = [Vector((x + a, y + b, z + c)) for a in (-r, r) for b in (-r, r) for c in (-r, r)]
+    else: loc = next(q for q in RECUT if q[0] == key)[2]; o = min((o for o in bpy.context.scene.objects if o.type == 'MESH' and o.name.split('.')[0] == 'carved'), key=lambda o: (o.matrix_world.translation - Vector(loc)).length); bpy.context.view_layer.update(); pts = [o.matrix_world @ Vector(b) for b in o.bound_box]
+    U = []; V = []
+    for p in pts: d = p - Vector(eye); U.append(.5 + math.atan2(d.x, d.y) / math.tau); V.append(.5 + math.degrees(math.atan2(d.z, math.hypot(d.x, d.y))) / 130)
+    assert max(U) - min(U) < .5, 'the carving sits on the seam'
+    q = (max(0, min(U) - .012), min(V) - .03, min(1, max(U) + .012), max(V) + .03); print('WINDOW', key, [round(v, 3) for v in q], flush=True); return q
 def late():
     """more small things put right, without building it all again"""
     n = 0
     for o in bpy.context.scene.objects:
         t = o.matrix_basis.translation
         if o.type in ('MESH', 'CURVE') and abs(abs(t.x) - 1.33) < .02 and abs(t.y + 27.4) < .02 and 5.9 < t.z < 6.3: g = 1 if t.x > 0 else -1; o.matrix_basis = Matrix.Translation((-.045 * g, .78 * g, 0)) @ o.matrix_basis; n += 1   # scratches back on to the stone of the quay gate
+    # carvings cut again from the current signs, so a sign can change without building the islands anew
+    for key, w, loc, ppu, kw in RECUT:
+        o = min((o for o in bpy.context.scene.objects if o.type == 'MESH' and o.name.split('.')[0] == 'carved'), key=lambda o: (o.matrix_world.translation - Vector(loc)).length); t = tablet(key, w, loc, 0, ppu, thick=0, **kw); o.data = t.data; bpy.data.objects.remove(t); n += 1
+        for k in ('few', 'full'):
+            if k in o: del o[k]
+    # on the shingle: no pebble clings to the cliff, and bronze rungs carry on where the steps stop
+    for o in [o for o in bpy.context.scene.objects if o.name.split('.')[0] == 'pb' and o.matrix_basis.translation.x < 21 and -347 < o.matrix_basis.translation.y < -324 and o.matrix_basis.translation.z > 5.75]: bpy.data.objects.remove(o); n += 1
+    for i in range(9): z = 6.12 + i * .30; x = float(np.interp(z, (5.98, 6.47, 7.36, 8.35, 8.8), (16.80, 17.22, 17.65, 18.14, 18.45))); y = float(np.interp(z, (5.98, 8.35), (-337.18, -336.84))) + (.03 if i % 3 else -.04); w = .27; f = -.15 + (.05 if i == 5 else 0); tube([(x + .12, y - w, z), (x + f * .6, y - w, z), (x + f, y - w * .85, z - .01), (x + f, y + w * .85, z - (.05 if i == 5 else .01)), (x + f * .6, y + w, z), (x + .12, y + w, z)], .026, bronze(.5, .5), res=8); n += 1
+    # a hatch in the lamp's floor, where the stair comes up
+    c = (64.55, -331.0, 37.15); b = bronze(.6, .4); lathe([(0, .045), (.40, .05), (.43, .03), (.43, -.05)], c, b, 48); lathe([(.45, -.05), (.45, .05), (.49, .075), (.56, .07), (.59, .03), (.60, -.05)], c, bronze(.45, .5), 48); tube([(c[0] + .05 + .10 * math.cos(q), c[1] - .16 + .10 * math.sin(q), c[2] + .075) for q in np.linspace(0, 6.283, 18, False)], .015, b, res=8, cyclic=True); [box((.10, .22, .05), (c[0] + u, c[1] + .44, c[2] + .06), b, (0, 0, 0), .01) for u in (-.18, .18)]; n += 1
     # a footing under the Warden's house, where the headland falls away from it
     rnd = random.Random(8); m = laid(LIME, False); top = 16.98
     for k in range(3):
@@ -97,9 +116,10 @@ if __name__ == '__main__':
     AUX = {}; s.render.use_persistent_data = False
     for n in names:
         fn = f'{n}_{sys.argv[2]}'; want = not (os.environ.get('SKIP') and os.path.exists(f'{OUT}/{fn}.exr')); wa = not os.path.exists(f'{OUT}/aux_{n}.exr')
-        if not (want or wa): continue
+        if not (want or wa or os.environ.get('PATCH')): continue
         x, y, z = NODES[n]; pano((x, y, z + EYE)); near((x, y, z + EYE)); readable(n, (x, y, z + EYE)); back = age_all((x, y, z + EYE), 26, float(os.environ.get('FINE', 1.0)))
         if wa: aux(n)
+        if os.environ.get('PATCH'): render('patch_' + fn, window((x, y, z + EYE), os.environ['PATCH'])); os._exit(0)
         if want: render(fn)
         sys.stdout.flush()
         if n == names[-1]: os._exit(0)   # putting it all back takes longer than starting again
