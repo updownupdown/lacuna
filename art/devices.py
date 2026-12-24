@@ -82,11 +82,17 @@ def engine_face(lever, plug=True):
     h = lathe([(0, 0), (.03, .01), (.036, .1), (.03, .19), (0, .2)], (0, 0, 0), wood((.36, .23, .13)), 24); h.matrix_basis = Matrix.Translation(d * .60 + Vector((0, -.08, 0))) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
 
 def d_lever():
-    for nm, lv, pg, dusk in (('none', None, True, 0), ('up', 1, True, 0), ('down', -1, True, 0), ('stuck', .42, True, 0), ('up_c', 1, False, 0), ('down_c', -1, False, 0), ('mid_c', 0, False, 1)):
+    for nm, lv, pg, dusk in (('none', None, True, 0), ('up', 1, True, 0), ('down', -1, True, 0), ('stuck', .42, True, 0), ('up_c', 1, False, 0), ('down_c', -1, False, 0), ('mid_c', 0, False, 1), ('stuck_low', -.42, True, 0)):
         if os.environ.get('SKIP') and os.path.exists(f'{OUT}/lever_{nm}.exr'): continue
         reset(); thole.INDOORS = True; world(**SKY['mid' if dusk else 'high']); engine_face(lv, pg)
-        me = bpy.data.meshes.new('sea'); s = 900; me.from_pydata([(-s, 6, 0), (s, 6, 0), (s, s, 0), (-s, s, 0)], [], [(0, 1, 2, 3)]); me.update(); link(me, 'sea', water('high', .02 if dusk else 1), (0, 0, -3))
-        heightfield(lambda X, Y: -9 + 26 * smooth(55, 62, Y) + 10 * fbm(X, Y, 20, 6, 3, True), -90, 90, 40, 90, 260, 90, rock(tide=False), 'cl')
+        low = nm.startswith('down') or nm == 'stuck_low'; f_ = lambda X, Y: (-16 + 33 * smooth(54, 62, Y) if low else -9 + 26 * smooth(55, 62, Y)) + 10 * fbm(X, Y, 20, 6, 3, True)
+        def bare(o): at = o.data.attributes.new('bare', 'FLOAT', 'POINT'); at.data.foreach_set('value', [1.] * len(o.data.vertices)); return o
+        if low:   # the harbour lies drained behind it: mud, a few pools, and the cliff still dark to the height the sea had
+            bare(heightfield(lambda X, Y: -11.9 + 1.5 * fbm(X, Y, 14, 5, 8) + .35 * fbm(X, Y, 2.6, 4, 9), -90, 90, 5, 64, 300, 160, rock(tide=False, base=(.20, .15, .105)), 'mud'))
+            bare(heightfield(lambda X, Y: np.minimum(f_(X, Y + .7), -3.1 + .5 * fbm(X, Y, 7, 4, 5)), -90, 90, 44, 64, 260, 60, rock(tide=False, base=(.17, .17, .095)), 'wet'))
+            for q in range(26): r_ = random.Random(q); boulder = lathe([(0, -.4), (.7, -.2), (.8, .2), (.45, .6), (0, .7)], (0, 0, 0), rock(tide=False, base=(.19, .19, .12)), 9); boulder.matrix_basis = Matrix.Translation((r_.uniform(-26, 26), r_.uniform(16, 50), -11.7)) @ Matrix.Rotation(q, 4, 'Z') @ Matrix.Diagonal((r_.uniform(.5, 2.6), r_.uniform(.5, 1.6), r_.uniform(.4, 1.5), 1))
+        me = bpy.data.meshes.new('sea'); s = 900; me.from_pydata([(-s, 6, 0), (s, 6, 0), (s, s, 0), (-s, s, 0)], [], [(0, 1, 2, 3)]); me.update(); link(me, 'sea', water('high', .02 if dusk else .15 if low else 1), (0, 0, -12.05 if low else -3))
+        heightfield(f_, -90, 90, 40, 90, 260, 90, rock(tide=False), 'cl')
         for x in (-1.45, 1.75): lathe([(.24, -1), (.16, -.8), (.15, 2)], (x, .9, 0), stone(LIME, None), 32)
         frame((.30, -2.9, .10), (.30, 0, .0), 38)
         for k, a in (('up', 38), ('mid', 0), ('down', -38)): t = math.radians(a); x, z = .62 * math.cos(t), .62 * math.sin(t); rect(k, [(x - .2, 0, z - .16), (x + .2, 0, z + .16)])

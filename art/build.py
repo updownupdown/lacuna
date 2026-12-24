@@ -6,13 +6,14 @@ import post
 F = os.environ.get('OUT', '/tmp/w/fin'); post.OUT = F
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../public'); PD, DD = ROOT + '/img/pano/', ROOT + '/img/dev/'
 os.makedirs(PD, exist_ok=True); os.makedirs(DD, exist_ok=True)
+# haze is added live by the game: baked in, it followed the coarse distance map and left square steps on ropes and edges
 E = 1.65; Z7 = -5 + 7 * .34 + .12
-DAY = dict(exposure=.41, haze=(35, 420, (.95, 1.18, 1.38), .5), glow=.04, sat=1.10, curve=.32)
-DUSK = dict(exposure=.95, haze=(20, 260, (.6, .42, .36), .5), glow=.07, sat=1.08, curve=.2)
+DAY = dict(exposure=.41, glow=.04, sat=1.10, curve=.32)
+DUSK = dict(exposure=.95, glow=.07, sat=1.08, curve=.2)
 ROOM = dict(exposure=.85, glow=.06, sat=1.06)
 RG = dict(ledge=dict(ROOM, exposure=1.08), undercroft=dict(ROOM, exposure=1.4), undercroft_empty=dict(ROOM, exposure=1.4), gateroom=dict(ROOM, exposure=1.5), gateroom_open=dict(ROOM, exposure=.9), ending=dict(DUSK, exposure=.72, haze=None), foundry=dict(ROOM, exposure=1.15), foundry_taken=dict(ROOM, exposure=1.15), study=dict(ROOM, exposure=.95))
 DG = dict(lever=dict(exposure=.42, vig=.2, glow=.03), lever_mid_c=dict(exposure=.95, vig=.2), tanks=dict(exposure=.95, vig=.2))
-LOWG = dict(DAY, exposure=1.62, haze=(18, 260, (.62, .74, .78), .4), curve=.15)
+LOWG = dict(DAY, exposure=1.62, curve=.15)
 G2 = dict(landing=dict(DAY, exposure=.37), landing_mid=DUSK, street=LOWG, streetend=LOWG, threshold_mid=dict(DUSK, exposure=1.8))
 import re
 SPOTS = {}   # where each picture was drawn from, read out of the game itself

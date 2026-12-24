@@ -21,8 +21,10 @@ def shot(out, img, eye, yaw, pitch, tide, wind=1.0, light=1.0, sun=(-.72, -.51, 
     def broad(n, i):   # the game's own small passes (BF)
         im = Image.open(P + f'img/pano/{n}.d.webp').convert('RGBA'); w, h = im.size[0] // 8, im.size[1] // 8; bp = c.program(vertex_shader=d(grab('VS')), fragment_shader=d(grab('BF'))); bv = c.vertex_array(bp, [(vb, '2f', 'p')]); src_ = c.texture(im.size, 4, im.tobytes()); bp['aux'] = 0
         for k in range(3): t_ = c.texture((w, h), 4, dtype='f2'); f_ = c.framebuffer([t_]); f_.use(); src_.use(0); bp['step_'] = k; bv.render(moderngl.TRIANGLES); src_ = t_
-        t_.repeat_y = False; t_.filter = (moderngl.LINEAR, moderngl.LINEAR); return t_
-    if has: ba, bb = broad(img, 9), broad(j, 10); ba.use(9); bb.use(10); tx(P + f'img/pano/{img}.webp', 0)
+        t_.repeat_y = False; t_.filter = (moderngl.LINEAR, moderngl.LINEAR); src_ = c.texture(im.size, 4, im.tobytes())
+        for k in (3, 4): q_ = c.texture(im.size, 4); f_ = c.framebuffer([q_]); f_.use(); src_.use(0); bp['step_'] = k; bv.render(moderngl.TRIANGLES); src_ = q_
+        q_.repeat_y = False; q_.filter = (moderngl.LINEAR, moderngl.LINEAR); return t_, q_
+    if has: (ba, da), (bb, db) = broad(img, 9), broad(j, 10); ba.use(9); bb.use(10); da.use(1); db.use(3); tx(P + f'img/pano/{img}.webp', 0)
     dk = light < .7 if dusk is None else dusk
     sk = 'sky_dusk' if dk else 'sky_day'
     for i in (7, 8): tx(P + f'img/tex/{sk}.webp', i)

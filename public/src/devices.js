@@ -63,11 +63,11 @@ export function openDevice(key, ctx) {
     b.onclick = () => { if (busy) return; busy = true; A.knock(0); A.bell(false, .15, .35); later(() => { busy = false; const w = G.strike(S); saved(); if (w === 'solved') { b.hidden = true; A.open(); ctx.refresh(); ctx.say('Something in the wall takes the mark, and keeps it. The bars swing back from the ladder.', 5200); later(close, 2600); } else ctx.say('The plate takes the mark, waits, and lets it go again.'); }, 700); };
   }
   if (key === 'lever') {
-    const pic = () => !S.flags.fitted ? 'none' : (S.tide === 'high' ? 'up' : S.tide === 'low' ? 'down' : 'mid') + (S.flags.plug ? '_c' : ''); base('lever_' + pic()); preload(['up', 'down', 'stuck', 'up_c', 'down_c', 'mid_c'].map(u => D + 'lever_' + u + '.webp' + Q));
+    const pic = () => !S.flags.fitted ? 'none' : (S.tide === 'high' ? 'up' : S.tide === 'low' ? 'down' : 'mid') + (S.flags.plug ? '_c' : ''); base('lever_' + pic()); preload(['up', 'down', 'stuck', 'stuck_low', 'up_c', 'down_c', 'mid_c'].map(u => D + 'lever_' + u + '.webp' + Q));
     let busy = false; const work = pos => { if (busy) return; const w = G.lever(S, pos);
       if (w === 'nocrank') return ctx.say('There is a square socket where a crank should go.');
       if (w === 'fitted') { base('lever_' + pic()); A.clink(); A.knock(.1); saved(); return ctx.say('The crank fits.'); }
-      if (w === 'plugged') { busy = true; base('lever_stuck'); A.grind(.7, .3, 260); later(() => { base('lever_' + pic()); busy = false; }, 800); return ctx.say('The middle notch has been filled with lead.'); }
+      if (w === 'plugged') { busy = true; base(S.tide === 'low' ? 'lever_stuck_low' : 'lever_stuck'); A.grind(.7, .3, 260); later(() => { base('lever_' + pic()); busy = false; }, 800); return ctx.say('The middle notch has been filled with lead.'); }
       if (w === 'cleared') { busy = true;[0, .55, 1.1].forEach(q => { A.knock(q); A.tick(2300, .2, .25, q); }); later(() => { base('lever_' + pic()); busy = false; ctx.say('Three blows, and the lead drops out.'); }, 1500); return saved(); }
       if (w === 'same') return;
       busy = true; base('lever_' + pic()); A.grind(1.2, .32, 150); A.bell(w !== 'low', 1.0, .5); if (w === 'slack') { /* nothing is struck */ } saved(); later(close, 1300); setTimeout(() => ctx.tide(w), 700);

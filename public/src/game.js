@@ -99,7 +99,7 @@ export const NODES = {
     { kind: 'go', to: 'seabed', at: [-2.8, 29, -4.7], r: 2 }, { kind: 'say', text: 'The doorstep is far over your head. Whoever built this did not mean it to be reached from here.', at: [6, 54.5, .2], r: 4.5 }] },
   // ---- Strake
   sland: { eye: P(25.6, -314.6, 4.88), img: 'sland', out: true, name: 'The landing on Strake', yaw: 3.0, spots: [
-    { kind: 'go', to: 'jettyend', at: [28, -307, 4.4], r: 2.4, boat: 1 }, { kind: 'go', to: 'scamp', at: [26.6, -321.6, 6.8], r: 1.6 }, { kind: 'rub', key: 'strakemark', at: [29.4, -319.0, 5.35], r: .9 }] },
+    { kind: 'go', to: 'jettyend', at: [29.3, -316.4, 5.45], r: 1.3, boat: 1 }, { kind: 'go', to: 'scamp', at: [26.6, -321.6, 6.8], r: 1.6 }, { kind: 'rub', key: 'strakemark', at: [29.4, -319.0, 5.35], r: .9 }] },
   scamp: { eye: P(27.6, -327.4, 8.36), img: 'scamp', out: true, name: 'The winter camp', yaw: 3.0, spots: [
     { kind: 'go', to: 'sland', at: [27, -320.6, 7.8], r: 1.5 }, { kind: 'go', to: 'scourt', at: [34.0, -331.7, 8.4], r: 1.2 }, { kind: 'go', to: 'sbeach', at: [21.6, -334.2, 8.2], r: 1.5 }, { kind: 'rub', key: 'campstone', at: [31.8, -328.5, 9.35], r: .95 }, { kind: 'read', key: 'winter', at: [30.4, -331.6, 8.95], r: .55 },
     { kind: 'say', text: 'A hearth, long cold. Somebody has laid the next fire and not lit it.', at: [27, -330.6, 8.8], r: .9 }] },

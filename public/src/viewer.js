@@ -24,9 +24,9 @@ float nearness(float g){ return g<.002?0.:.83333*exp((g-1.)*6.3687); }   // 1 / 
 float inv(sampler2D t, vec3 d){ vec4 c=textureLod(t,uvOf(d),0.); return c.g<.45?0.:.83333*exp((c.r/c.g-1.)*6.3687); }   // broad shapes only: ropes and ledges would make mirrored things jump
 // The companion map is coarser than the picture. Where something near stands against something far, each of the four nearest readings
 // is trusted by how well the picture's colour there matches the colour here, so that edges follow the picture and never the map's own squares.
-void ground(sampler2D aux, sampler2D pano, vec2 uv, vec4 here, out vec4 h, out vec4 k, out vec4 w, out float gap){
+void ground(sampler2D aux, sampler2D pano, vec2 uv, vec4 here, out vec4 h, out vec4 k, out vec4 q, out vec4 w, out float gap){
   ivec2 n=textureSize(aux,0); vec2 s=vec2(n), p=uv*s-.5, b=floor(p), f=p-b; w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
-  for(int i=0;i<4;i++){ ivec2 c=ivec2(b)+ivec2(i&1,i>>1); c.x=(c.x+n.x)%n.x; c.y=clamp(c.y,0,n.y-1); vec4 t=texelFetch(aux,c,0); h[i]=hgt(t.r); k[i]=nearness(t.g); }
+  for(int i=0;i<4;i++){ ivec2 c=ivec2(b)+ivec2(i&1,i>>1); c.x=(c.x+n.x)%n.x; c.y=clamp(c.y,0,n.y-1); vec4 t=texelFetch(aux,c,0); h[i]=hgt(t.r); k[i]=nearness(t.g); q[i]=nearness(t.a<.002?t.g:t.a); }
   float ka=max(max(k.x,k.y),max(k.z,k.w)), kb=min(min(k.x,k.y),min(k.z,k.w)); gap=max(max(h.x,h.y),max(h.z,h.w))-min(min(h.x,h.y),min(h.z,h.w));
   if(gap>.45||ka>kb*1.3+.012){ w+=.03; for(int i=0;i<4;i++){ vec4 e=textureLod(pano,(b+vec2(i&1,i>>1)+.5)/s,0.)-here; w[i]*=exp(-dot(e,e)*38.)+.0005; if(k[i]<.002&&here.a>.02) w[i]*=.001; } } else gap=0.;
   w/=w.x+w.y+w.z+w.w; }
@@ -49,7 +49,7 @@ vec3 air(vec3 c, vec3 E, vec3 d, float D, vec4 W, vec3 sun, float day, float hou
   float calm=1.-smoothstep(.02,.5,W.y), z0=E.z-W.x, k=d.z*D, H=9., h=2.1; D=min(D,900.);
   float hi=exp(-max(z0,0.)/H)*(abs(k)<.01?1.:(1.-exp(-k/H))*H/k), lo=exp(-max(z0,0.)/h)*(abs(k)<.01?1.:(1.-exp(-clamp(k,-60.,200.)/h))*h/k);
   vec3 a=E+d*min(D*.35,30.), b=E+d*min(D*.8,95.); vec2 v=time*vec2(.42,.23); float n=vnoise((a.xy+v)*.055)*.45+vnoise((b.xy+v)*.030+7.)*.55; n=smoothstep(.34,.80,n);
-  float ta=D*hi*mix(.0016,.0030,1.-day), tb=D*lo*n*mix(.0040,.0170,max(calm,.35*(1.-day)))*mix(.55,1.,day), t=ta+tb;
+  float ta=D*hi*mix(.0016,.0030,1.-day)+max(0.,D-60.)*.0030, tb=D*lo*n*mix(.0040,.0170,max(calm,.35*(1.-day)))*mix(.55,1.,day), t=ta+tb;
   vec3 al=airlight(d,sun,day,hour); float g=dot(al,vec3(.3,.5,.2)); vec3 low=mix(g*vec3(.60,.74,1.),al,max(day,smoothstep(40.,260.,D)));   /* at dusk the mist close by lies in shade and takes the blue of the sky */
   return mix(c,mix(al,low,tb/max(t,1e-6)),(1.-exp(-t))*.92); }
 vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, sampler2D sk, sampler2D broad, vec3 E, vec4 W, vec4 T4, vec3 sun, vec3 d){
@@ -57,15 +57,15 @@ vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, sampler2D sk, sampler2D 
   if(live&&A.b>.02){ float ph=uv.x*310.+uv.y*170.; uv+=A.b*(.25+.75*W.y)*vec2(sin(time*1.55+ph)+.5*sin(time*2.7+ph*1.7),.8*cos(time*1.25+ph*1.3))*vec2(.00042,.0009); }
   vec3 dry=lin(crisp(pano,uv)); vec4 here=textureLod(pano,uv,0.); float al=live?here.a:1.; float gr=1.+grain(uv)*sharp;
   if(!live) return dry*gr;
-  vec4 hh,kk,ww; float gap; ground(aux,pano,uv,here,hh,kk,ww,gap);
-  float D=1./max(dot(kk,ww),.0009); vec3 S=E+d*D; float sz=dot(hh,ww), L=W.x, open_=d.z>-.0005?1.-al:0.;
+  vec4 hh,kk,ka,ww; float gap; ground(aux,pano,uv,here,hh,kk,ka,ww,gap); float Da=1./max(dot(ka,ww),.0009);   // ropes and nets take the haze of what stands behind them
+  float D=1./max(dot(kk,ww),.0009); if(d.z<-.0005) Da=min(Da,max(D,(W.x-E.z)/d.z)); vec3 S=E+d*D; float sz=dot(hh,ww), L=W.x, open_=d.z>-.0005?1.-al:0.;
   dry*=gr; vec3 up=vec3(0.); if(open_>0.) up=sky(base(sk,d),cl,d,day,T4.x,sun);
   // shadows of clouds pass over whatever stands in the sun
   float lum=dot(dry,vec3(.3,.5,.2)); if(day>0.&&al>0.){ float k=smoothstep(.50,.72,vnoise(S.xy*.017+time*vec2(.020,.011))*.7+vnoise(S.xy*.05+time*vec2(.05,.02))*.3); dry*=1.-day*k*smoothstep(.10,.42,lum)*vec3(.46,.40,.30); }
   // stone the tide has just left stays dark, and a lip of damp follows the edge
   { float ed=(vnoise(S.xy*1.7+S.z)*.5+vnoise(S.xy*7.)*.2-.35); float wet=max(T4.z*smoothstep(T4.y+.10,T4.y-.30,sz+ed*.9),smoothstep(L+.34,L+.03,sz+ed*.5)*.9)*step(sz,7.9); float g=dot(dry,vec3(.3,.5,.2)); dry=mix(dry,mix(vec3(g),dry,1.35)*vec3(.50,.52,.55),wet*.92);
     float gl=pow(1.-clamp(-d.z,0.,1.),5.)*wet*step(d.z,-.02)*smoothstep(4.,12.,D); if(gl>.01){ vec2 h=vec2(0.,.005); float fl=(1.-smoothstep(.15,.6,abs(hgt(textureLod(aux,uv+h,0.).r)-sz)/(D*.0113)))*step(gap,.01); dry+=pick(pano,normalize(vec3(d.xy+(vnoise(S.xy*3.)-.5)*.05,-d.z+.02)))*gl*fl*.6; } }
-  dry=air(dry,E,d,D,W,sun,day,T4.x); if(open_>0.) dry=mix(dry,mix(up,air(up,E,d,900.,W,sun,day,T4.x),exp(-max(d.z,0.)*9.)),open_);
+  dry=air(dry,E,d,Da,W,sun,day,T4.x); if(open_>0.) dry=mix(dry,mix(up,air(up,E,d,900.,W,sun,day,T4.x),exp(-max(d.z,0.)*9.)),open_);
   if(d.z>-.0005) return dry;
   float t=(L-E.z)/d.z; vec3 P=E+d*t; float foot=t*.0019/max(.05,-d.z);
   float lap=(sin(time*.9+P.x*.35+P.y*.22)*.6+sin(time*.53-P.x*.21+P.y*.4)*.4)*.045*W.y, dv=L+lap-sz;
@@ -89,7 +89,7 @@ vec3 scene(sampler2D pano, sampler2D aux, sampler2D cl, sampler2D sk, sampler2D 
   float sg=.13*W.y+.004, cv=clamp(dot(-d,n),0.,1.); float F=.02+.98*pow(1.-cv,5.*exp(-2.2*sg))/(1.+14.*pow(sg,1.5));
   vec3 c=mix(body,refl,clamp(F,0.,1.));
   { float sp=max(0.,dot(r,sun)); c+=(1.-rq.a)*mix(vec3(1.,.55,.28),vec3(1.,.93,.8),day)*(pow(sp,900.)*5.+pow(sp,90.)*.22)*(.25+.75*W.y); }
-  float lace=min(tile(P.xy+vec2(.05,.03)*time,1.9,foot).b+.10,1.)*1.3, edge=smoothstep(.30,.0,abs(dv)); float fm=edge*smoothstep(.62-edge*.42,.95-edge*.30,lace+.35*vnoise(P.xy*1.3+time*.2))*(.15+.85*W.y)*smoothstep(48.,9.,t)*step(gap,.01)*deepsea; c=mix(c,mix(vec3(.55,.45,.45),vec3(.80,.86,.85),day),fm*.75);
+  float lace=min(tile(P.xy+vec2(.05,.03)*time,1.9,foot).b+.10,1.)*1.3, edge=smoothstep(.30,.0,abs(dv)); float fm=edge*smoothstep(.62-edge*.42,.95-edge*.30,lace+.35*vnoise(P.xy*1.3+time*.2))*(.15+.85*W.y)*smoothstep(48.,9.,t)*step(gap,.01)*deepsea; c=mix(c,mix(vec3(.55,.45,.45),vec3(.80,.86,.85),day),fm*mix(.34,.75,day));
   float far=(1.-exp(-t/420.))*mix(smoothstep(25.,220.,t),1.,day); vec3 hz=base(sk,vec3(d.xy,.012)); c=mix(c,hz,far*.85); c=air(c,E,d,t,W,sun,day,T4.x);
   return mix(dry,c,under);
 }
@@ -113,12 +113,13 @@ void main(){
 const BF = `#version 300 es
 precision highp float; uniform sampler2D aux; uniform int step_; out vec4 o;
 void main(){ ivec2 n=textureSize(aux,0), p=ivec2(gl_FragCoord.xy); float g=0., k=0., t=0.;
+  if(step_>2){ vec4 v=texelFetch(aux,p,0); float a=step_==3?1.:0.; for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ vec4 q=texelFetch(aux,ivec2((p.x+x+n.x)%n.x,clamp(p.y+y,0,n.y-1)),0); a=step_==3?min(a,q.g):max(a,q.a); } o=vec4(v.rgb,a); return; }   // full size: how near things are once everything thin is left out, kept beside the rest
   if(step_==0){ ivec2 c=p*8+4; for(int y=-7;y<=7;y+=2) for(int x=-7;x<=7;x+=2){ float w=(8.-abs(float(x)))*(8.-abs(float(y))), v=texelFetch(aux,ivec2((c.x+x+n.x)%n.x,clamp(c.y+y,0,n.y-1)),0).g; t+=w; if(v>.002){ g+=v*w; k+=w; } } o=k>t*.5?vec4(g/k,1.,0.,1.):vec4(0.,0.,0.,1.); return; }
   // first what is thinner than a few steps is taken away (nearest gives way to what is behind it), then the solid shapes grow back to their size
   float a=step_==1?2.:0., b=2.; for(int y=-3;y<=3;y++) for(int x=-3;x<=3;x++){ vec4 v=texelFetch(aux,ivec2((p.x+x+n.x)%n.x,clamp(p.y+y,0,n.y-1)),0); float q=v.g>.5?v.r:0.; a=step_==1?min(a,q):max(a,q); }
-  // and what most likely lies behind all that: the farthest thing to be seen a little to either side
-  if(step_==2) for(int y=-1;y<=1;y++) for(int x=-14;x<=14;x++){ vec4 v=texelFetch(aux,ivec2((p.x+x+n.x)%n.x,clamp(p.y+y*3,0,n.y-1)),0); b=min(b,v.g>.5?v.r:0.); }
-  o=a>.002?vec4(a,1.,b>1.5?0.:b,1.):vec4(0.,0.,0.,1.); }`;
+  // and what most likely lies behind all that: the first farther thing to be seen to either side, in the reading from before anything was taken away
+  if(step_==1) b=texelFetch(aux,p,0).g>.5?texelFetch(aux,p,0).r:0.; else for(int x=1;x<=20&&b>1.5;x++) for(int e=-1;e<=1;e+=2){ float v=texelFetch(aux,ivec2((p.x+x*e+n.x)%n.x,p.y),0).b, w=texelFetch(aux,ivec2((p.x+(x+1)*e+n.x)%n.x,p.y),0).b; if(max(v,w)<a-.10) b=min(b,w); }
+  if(b>1.5) b=a; o=a>.002?vec4(a,1.,b,1.):vec4(0.,0.,b,1.); }`;
 
 // Leaves and petals carried on the wind: a few points, each finding its own way through the air.
 const PV = `#version 300 es
@@ -170,9 +171,14 @@ export class Viewer {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(b); gl.useProgram(this.p); return from;
   }
-  tex(img, linear = true) {
+  thick(d, w, h) {
+    const gl = this.gl, b = gl.createFramebuffer(); let from = d; gl.activeTexture(gl.TEXTURE0); gl.useProgram(this.bp); gl.uniform1i(this.bu, 0); gl.viewport(0, 0, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, b);
+    for (let k = 3; k < 5; k++) { const t = this.tex(null, true, w, h); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindTexture(gl.TEXTURE_2D, from); gl.uniform1i(this.bs, k); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.deleteTexture(from); from = t; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(b); gl.useProgram(this.p); return from;
+  }
+  tex(img, linear = true, w = 0, h = 0) {
     const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, linear ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, linear ? gl.LINEAR : gl.NEAREST); return t;
   }
@@ -183,7 +189,7 @@ export class Viewer {
     const job = (async () => {
       const [im, d, ...ps] = await Promise.all([Viewer.img(this.url(spec.src + '.webp')), spec.water ? Viewer.img(this.url(spec.src + '.d.webp')) : null, ...(spec.patches || []).map(p => Viewer.img(this.url(p.src)))]);
       if (this.soft) { const sk = d ? await (this['sky' + spec.light] ||= Viewer.img(`img/tex/sky_${spec.light < .9 ? 'dusk' : 'day'}.webp?v=7`)) : null; const out = { ...spec, w: im.width, h: im.height, t: pixels(im, 3072, ps.map((p, i) => [p, spec.patches[i]]), sk), d: d ? pixels(d, 3072, []) : null }; return out; }
-      const gl = this.gl, t = this.tex(im), out = { ...spec, w: im.width, h: im.height, t, d: d ? this.tex(d) : null }; if (d) out.m = this.broad(out.d, d.width >> 3, d.height >> 3); const soft = () => { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); };
+      const gl = this.gl, t = this.tex(im), out = { ...spec, w: im.width, h: im.height, t, d: d ? this.tex(d) : null }; if (d) { out.m = this.broad(out.d, d.width >> 3, d.height >> 3); out.d = this.thick(out.d, d.width, d.height); } const soft = () => { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); };
       gl.bindTexture(gl.TEXTURE_2D, t); ps.forEach((p, i) => gl.texSubImage2D(gl.TEXTURE_2D, 0, Math.round(spec.patches[i].x * im.width), Math.round(spec.patches[i].y * im.height), gl.RGBA, gl.UNSIGNED_BYTE, p));
       if (d) soft();
       im.close(); d?.close(); ps.forEach(p => p.close()); return out;
